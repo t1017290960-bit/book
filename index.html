@@ -577,10 +577,13 @@
       try { return await response.json(); } catch (error) { return {}; }
     }
 
-    async function savePocketBaseSession() {
+    async function savePocketBaseSession(startNewSession = false) {
       if (!window.sayoStorage) return;
       await window.sayoStorage.setItem('reader_pb_token', state.pbToken);
       await window.sayoStorage.setItem('reader_pb_email', state.pbUser?.email || '');
+      if (startNewSession) {
+        await window.sayoStorage.setItem('reader_pb_session_expires_at', String(Date.now() + 24 * 60 * 60 * 1000));
+      }
     }
 
     async function saveCurrentHistory() {
@@ -713,8 +716,8 @@
         await activateHistoryForUser(newUserId, adoptCurrentHistory);
         pbEmailInput.value = authData.record.email || email;
         pbPasswordInput.value = '';
-        await savePocketBaseSession();
-        setPocketBaseAccountStatus(`已登入 ${state.pbUser.email || ''}，正在同步…`, 'success');
+        await savePocketBaseSession(true);
+        setPocketBaseAccountStatus(`已登入 ${state.pbUser.email || ''}，登入狀態保留 24 小時，正在同步…`, 'success');
         setPocketBaseAccountCollapsed(true);
         await syncPocketBaseHistory();
         showToast('PocketBase 帳戶已登入');
@@ -729,6 +732,19 @@
     async function restorePocketBaseSession() {
       if (!state.pbToken || !pbUrlInput.value.trim()) return;
       try {
+        const expiry = window.sayoStorage ? await window.sayoStorage.getItem('reader_pb_session_expires_at') : null;
+        if (expiry && (!Number.isFinite(Number(expiry)) || Date.now() >= Number(expiry))) {
+          state.pbToken = '';
+          state.pbUser = null;
+          await window.sayoStorage.removeItem('reader_pb_token');
+          await window.sayoStorage.removeItem('reader_pb_session_expires_at');
+          setPocketBaseAccountCollapsed(false);
+          setPocketBaseAccountStatus('登入已超過 24 小時，請重新登入。', 'error');
+          return;
+        }
+        if (!expiry && window.sayoStorage) {
+          await window.sayoStorage.setItem('reader_pb_session_expires_at', String(Date.now() + 24 * 60 * 60 * 1000));
+        }
         const baseUrl = pbUrlInput.value.trim().replace(/\/+$/, '').replace(/\/api$/i, '');
         const response = await fetch(`${baseUrl}/api/collections/users/auth-refresh`, {
           method: 'POST',
@@ -747,8 +763,12 @@
         console.warn('PocketBase session restore:', error);
         state.pbToken = '';
         state.pbUser = null;
-        if (window.sayoStorage) await window.sayoStorage.removeItem('reader_pb_token');
-        setPocketBaseAccountStatus('尚未登入；請重新登入以同步閱讀歷史。', 'error');
+        if (window.sayoStorage) {
+          await window.sayoStorage.removeItem('reader_pb_token');
+          await window.sayoStorage.removeItem('reader_pb_session_expires_at');
+        }
+        setPocketBaseAccountCollapsed(false);
+        setPocketBaseAccountStatus('登入狀態已失效，請重新登入以同步閱讀歷史。', 'error');
       }
     }
 
@@ -761,6 +781,7 @@
       if (window.sayoStorage) {
         await window.sayoStorage.removeItem('reader_pb_token');
         await window.sayoStorage.removeItem('reader_pb_email');
+        await window.sayoStorage.removeItem('reader_pb_session_expires_at');
       }
       setPocketBaseAccountStatus('已登出；本機閱讀歷史仍保留。');
       showToast('已登出 PocketBase 帳戶');
