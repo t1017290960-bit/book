@@ -343,6 +343,10 @@
       padding: 2px 4px;
     }
 
+    .article-body p:last-child {
+      margin-bottom: 0;
+    }
+
     .article-body h1,
     .article-body h2,
     .article-body h3,
@@ -721,7 +725,7 @@
         <i class="fa-solid fa-spinner fa-spin text-xl"></i>
       </div>
       <p id="loadingText" class="text-sm font-medium">正在透過純淨引擎擷取並淨化文章...</p>
-      <p class="text-xs text-mut mt-1">自動過濾雜訊廣告並分析上下章節連結</p>
+      <p class="text-xs text-mut mt-1">自動去除標題、廣告、外部網站並分析上下章節</p>
     </div>
 
     <!-- ====================================================================
@@ -755,11 +759,11 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
           <div>
             <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1 rounded-full mb-2.5" style="background: var(--accent-soft); color: var(--accent);">
-              <i class="fa-solid fa-seedling"></i> 豆沙柔綠護眼引擎已啟用
+              <i class="fa-solid fa-seedling"></i> 純淨無標題・零外連護眼引擎
             </span>
             <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">安靜、純淨、零誤觸的長篇閱讀空間</h1>
             <p class="text-sm text-sec mt-1.5 leading-relaxed">
-              貼上任何小說或文章網址，立即去除雜訊廣告並鎖定連結防誤觸；內建六大護眼主題、暖光濾鏡、聚焦尺與語音朗讀。
+              貼上任何小說或文章網址，自動去除頂部標題、外部網站連結與雜訊廣告，只保留純淨正文；內建六大護眼主題、暖光濾鏡、聚焦尺與語音朗讀。
             </p>
           </div>
           <!-- 今日閱讀統計小卡 -->
@@ -833,8 +837,8 @@
             <i class="fa-solid fa-shield-halved"></i>
           </div>
           <div>
-            <h3 class="text-sm font-bold">防誤觸與雜訊淨化</h3>
-            <p class="text-xs text-sec mt-1 leading-relaxed">鎖定內文連結杜絕滑動誤觸彈窗，並可自訂規則移除催更與廣告字樣。</p>
+            <h3 class="text-sm font-bold">純文字・零外站・去標題</h3>
+            <p class="text-xs text-sec mt-1 leading-relaxed">自動過濾其他網站連結、廣告推薦與頂部標題，直入純淨正文。</p>
           </div>
         </div>
         <div class="surface-card rounded-3xl p-4 flex items-start gap-3">
@@ -859,47 +863,39 @@
     </section>
 
     <!-- ====================================================================
-         文章純淨閱讀區
+         文章純淨閱讀區 (無頂部標題、無外部網站、純文字正文)
          ==================================================================== -->
     <article id="readerSection" class="hidden animate-soft-in">
-      <!-- 文章標頭資訊卡 -->
       <div id="articleContainer" class="mx-auto transition-all duration-200" style="max-width: 780px;">
-        <div class="surface-card rounded-3xl p-5 sm:p-7 mb-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div class="flex flex-wrap items-center gap-2">
-              <span id="articleSourceBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full" style="background: var(--accent-soft); color: var(--accent);">
-                <i class="fa-solid fa-globe"></i> 網頁擷取
-              </span>
-              <span id="articleWordCountBadge" class="text-[11px] text-mut px-2.5 py-1 rounded-full soft-btn">0 字</span>
-              <span id="articleProgressBadge" class="text-[11px] text-mut px-2.5 py-1 rounded-full soft-btn">進度 0%</span>
-            </div>
-
-            <!-- 內文快捷動作列 -->
-            <div class="flex items-center gap-1.5">
-              <button id="addBookmarkNoteBtn" type="button" class="soft-btn rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5" title="在此進度加入段落書籤筆記">
-                <i class="fa-regular fa-bookmark text-acc"></i>
-                <span class="hidden sm:inline">記書籤</span>
-              </button>
-              <button id="openChapterModalBtnTop" type="button" class="soft-btn rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5" title="章節跳轉設定與偵測到的連結">
-                <i class="fa-solid fa-list-ol text-acc"></i>
-                <span class="hidden sm:inline">章節設定</span>
-              </button>
-              <button id="openToolsMenuBtn" type="button" class="soft-btn rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5" title="匯出、複製純文字、朗讀與自動捲動">
-                <i class="fa-solid fa-toolbox text-acc"></i>
-                <span class="hidden sm:inline">工具</span>
-              </button>
-            </div>
+        <!-- 精簡純淨工具列 (預設不顯示任何標題與網址) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="articleWordCountBadge" class="text-[11px] text-mut px-2.5 py-1 rounded-full soft-btn">0 字</span>
+            <span id="articleProgressBadge" class="text-[11px] text-mut px-2.5 py-1 rounded-full soft-btn">進度 0%</span>
           </div>
 
-          <h1 id="articleTitle" class="text-xl sm:text-2xl font-bold leading-snug">文章標題</h1>
-          <div id="articleUrlRow" class="mt-2 flex items-center gap-2 text-xs text-mut">
-            <i class="fa-solid fa-link shrink-0"></i>
-            <span id="articleUrlDisplay" class="truncate flex-1"></span>
-            <a id="openOriginalUrlLink" href="#" target="_blank" rel="noopener noreferrer" class="text-acc hover:underline shrink-0">原網頁 <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i></a>
+          <div class="flex items-center gap-1.5">
+            <button id="addBookmarkNoteBtn" type="button" class="soft-btn rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5" title="在此進度加入段落書籤筆記">
+              <i class="fa-regular fa-bookmark text-acc"></i>
+              <span class="hidden sm:inline">記書籤</span>
+            </button>
+            <button id="openChapterModalBtnTop" type="button" class="soft-btn rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5" title="章節跳轉設定與偵測到的連結">
+              <i class="fa-solid fa-list-ol text-acc"></i>
+              <span class="hidden sm:inline">章節設定</span>
+            </button>
+            <button id="openToolsMenuBtn" type="button" class="soft-btn rounded-full px-3 py-1.5 text-xs flex items-center gap-1.5" title="匯出、複製純文字、朗讀與自動捲動">
+              <i class="fa-solid fa-toolbox text-acc"></i>
+              <span class="hidden sm:inline">工具</span>
+            </button>
           </div>
         </div>
 
-        <!-- 淨化後的純淨內文主體 -->
+        <!-- 可選頂部標題卡 (預設隱藏，僅當開啟「顯示頂部文章標題欄」時顯示) -->
+        <div id="articleHeaderCard" class="hidden surface-card rounded-3xl p-5 sm:p-6 mb-4">
+          <h1 id="articleTitle" class="text-xl sm:text-2xl font-bold leading-snug">文章標題</h1>
+        </div>
+
+        <!-- 淨化後的純淨文字主體 -->
         <div
           id="articleContent"
           class="article-body touch-safe-active surface-card rounded-3xl px-5 py-6 sm:px-9 sm:py-9 select-text"
@@ -1043,7 +1039,7 @@
         <!-- 分頁 A：載入網址與貼上文字 -->
         <div id="libTab-load" class="lib-tab-panel space-y-4">
           <form id="modalUrlForm" class="space-y-3">
-            <label class="block text-xs font-semibold text-sec">網頁網址擷取（透過 Jina 純淨代理）</label>
+            <label class="block text-xs font-semibold text-sec">網頁網址擷取（自動去除標題、外部網站與廣告）</label>
             <div class="flex flex-col sm:flex-row gap-2">
               <input id="modalUrlInput" type="url" placeholder="https://example.com/chapter-1" class="soft-input flex-1 rounded-2xl px-4 py-3 text-sm" required />
               <button type="submit" class="accent-btn rounded-2xl px-5 py-3 text-sm font-semibold shrink-0">
@@ -1061,12 +1057,12 @@
 
           <!-- 直接貼上文字模式 -->
           <div class="space-y-2.5">
-            <label class="block text-xs font-semibold text-sec">直接貼上純文字 / Markdown 閱讀</label>
-            <input id="pasteTitleInput" type="text" placeholder="文章標題（選填，預設自動擷取首行）" class="soft-input w-full rounded-2xl px-4 py-2.5 text-sm" />
-            <textarea id="pasteContentInput" rows="5" placeholder="將小說章節、筆記或 Markdown 內容貼在此處..." class="soft-input w-full rounded-2xl p-3.5 text-sm leading-relaxed"></textarea>
+            <label class="block text-xs font-semibold text-sec">直接貼上純文字閱讀</label>
+            <input id="pasteTitleInput" type="text" placeholder="文章標題（僅用於歷史記錄辨識，不會顯示在正文上方）" class="soft-input w-full rounded-2xl px-4 py-2.5 text-sm" />
+            <textarea id="pasteContentInput" rows="5" placeholder="將小說章節或文字內容貼在此處..." class="soft-input w-full rounded-2xl p-3.5 text-sm leading-relaxed"></textarea>
             <div class="flex justify-end">
               <button id="loadPastedTextBtn" type="button" class="accent-btn rounded-2xl px-5 py-2.5 text-xs font-semibold flex items-center gap-1.5">
-                <i class="fa-solid fa-file-lines"></i> 渲染貼上內容
+                <i class="fa-solid fa-file-lines"></i> 渲染純淨文字
               </button>
             </div>
           </div>
@@ -1392,13 +1388,23 @@
             </div>
           </div>
 
-          <!-- 首行縮排開關 -->
-          <div class="surface-elevated rounded-2xl p-3.5 flex items-center justify-between">
-            <div>
-              <div class="text-xs font-bold">段落首行縮排（空兩字）</div>
-              <div class="text-[11px] text-mut mt-0.5">模擬實體小說書籍排版體驗</div>
+          <!-- 首行縮排與頂部標題開關 -->
+          <div class="surface-elevated rounded-2xl p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold">段落首行縮排（空兩字）</div>
+                <div class="text-[11px] text-mut mt-0.5">模擬實體小說書籍排版體驗</div>
+              </div>
+              <input id="firstLineIndentToggle" type="checkbox" class="w-5 h-5 accent-emerald-600 cursor-pointer" />
             </div>
-            <input id="firstLineIndentToggle" type="checkbox" class="w-5 h-5 accent-emerald-600 cursor-pointer" />
+
+            <div class="flex items-center justify-between pt-3 border-t border-sub">
+              <div>
+                <div class="text-xs font-bold">顯示頂部文章標題欄</div>
+                <div class="text-[11px] text-mut mt-0.5">預設關閉，直接由純淨正文開始閱讀</div>
+              </div>
+              <input id="showTopTitleToggle" type="checkbox" class="w-5 h-5 accent-emerald-600 cursor-pointer" />
+            </div>
           </div>
         </div>
 
@@ -1533,7 +1539,7 @@
           </span>
           <div>
             <h2 class="text-base font-bold">章節跳轉設定與連結偵測</h2>
-            <p class="text-[11px] text-mut">自動偵測頁面連載連結，或手動指定下一節網址</p>
+            <p class="text-[11px] text-mut">自動偵測同站連載連結，或手動指定下一節網址</p>
           </div>
         </div>
         <button type="button" class="modal-close-btn soft-btn rounded-full w-9 h-9 flex items-center justify-center" data-close="chapterModal">
@@ -1569,9 +1575,9 @@
           </div>
         </div>
 
-        <!-- 從內文 Markdown 偵測到的所有章節相關連結 -->
+        <!-- 從內文 Markdown 偵測到的同網站章節相關連結 -->
         <div>
-          <h3 class="text-xs font-bold text-sec mb-2">從目前網頁偵測到的連結</h3>
+          <h3 class="text-xs font-bold text-sec mb-2">從目前網站偵測到的章節連結</h3>
           <div id="detectedLinksList" class="space-y-2">
             <div class="text-xs text-mut text-center py-4">尚未偵測到頁面連結</div>
           </div>
@@ -1595,7 +1601,7 @@
         <button id="toolCopyTextBtn" type="button" class="soft-btn rounded-2xl p-3.5 text-left flex flex-col gap-1.5">
           <i class="fa-regular fa-copy text-acc text-lg"></i>
           <span class="text-xs font-bold">複製純淨內文</span>
-          <span class="text-[11px] text-mut">一鍵複製無雜訊文字</span>
+          <span class="text-[11px] text-mut">一鍵複製無標題純文字</span>
         </button>
         <button id="toolExportTxtBtn" type="button" class="soft-btn rounded-2xl p-3.5 text-left flex flex-col gap-1.5">
           <i class="fa-regular fa-file-lines text-acc text-lg"></i>
@@ -1605,7 +1611,7 @@
         <button id="toolExportMdBtn" type="button" class="soft-btn rounded-2xl p-3.5 text-left flex flex-col gap-1.5">
           <i class="fa-brands fa-markdown text-acc text-lg"></i>
           <span class="text-xs font-bold">匯出 .MD 檔</span>
-          <span class="text-[11px] text-mut">保留標題與段落格式</span>
+          <span class="text-[11px] text-mut">下載淨化後段落格式</span>
         </button>
         <button id="toolImmersiveBtn" type="button" class="soft-btn rounded-2xl p-3.5 text-left flex flex-col gap-1.5">
           <i class="fa-solid fa-expand text-acc text-lg"></i>
@@ -1766,7 +1772,7 @@
          2. 常數與預設設定
          ====================================================================== */
       const STORAGE_KEYS = {
-        SETTINGS: 'pureReader_settings_v2',
+        SETTINGS: 'pureReader_settings_v3',
         HISTORY: 'pureReader_history_v2',
         BOOKSHELF: 'pureReader_bookshelf_v2',
         BOOKMARKS: 'pureReader_bookmarks_v2',
@@ -1797,6 +1803,12 @@
       };
 
       const DEFAULT_NOISE_RULES = [
+        'You May Like',
+        'Recommended by',
+        'Sponsored',
+        'Taboola',
+        'Outbrain',
+        'Undo',
         '請收藏本站',
         '求月票',
         '求推薦票',
@@ -1805,12 +1817,15 @@
         '加入書籤',
         '手機用戶請瀏覽',
         '無彈窗廣告',
-        '最新章節首發'
+        '最新章節首發',
+        '請記住本站域名',
+        '天才一秒記住'
       ].join('\n');
 
       const DEFAULT_SETTINGS = {
         theme: 'sage',
         touchSafeLock: true,
+        showTopTitle: false,
         blueLight: 0,
         dimmer: 0,
         focusRuler: false,
@@ -1988,6 +2003,27 @@
         }
       }
 
+      function getRegistrableHost(urlStr) {
+        try {
+          const u = new URL(urlStr);
+          return u.hostname.replace(/^www\./i, '').toLowerCase();
+        } catch {
+          return '';
+        }
+      }
+
+      function isExternalOrAdUrl(urlStr, baseHost) {
+        const lower = String(urlStr || '').toLowerCase();
+        if (!lower) return false;
+        if (/(taboola|outbrain|googlesyndication|doubleclick|adservice|popads|breathewelltoday|utm_source=|utm_medium=|utm_campaign=|\/adv-|\/ads?\/)/i.test(lower)) {
+          return true;
+        }
+        const linkHost = getRegistrableHost(urlStr);
+        if (!linkHost) return false;
+        if (!baseHost) return true;
+        return linkHost !== baseHost;
+      }
+
       /* ======================================================================
          5. 護眼主題、濾鏡、聚焦尺與排版套用
          ====================================================================== */
@@ -2022,6 +2058,8 @@
         $('fontSizeValLabel').textContent = `${s.fontSize}px`;
         $('quickFontSizeBadge').textContent = s.fontSize;
         $('firstLineIndentToggle').checked = s.firstLineIndent;
+        $('showTopTitleToggle').checked = Boolean(s.showTopTitle);
+        $('articleHeaderCard').classList.toggle('hidden', !s.showTopTitle);
         $('autoResumeToggle').checked = s.autoResumeLastUrl;
         $('wakeLockToggle').checked = s.wakeLock;
         $('tapZoneTurnToggle').checked = s.tapZoneTurn;
@@ -2169,7 +2207,7 @@
       }
 
       /* ======================================================================
-         7. Jina 純淨文章擷取、Markdown 安全解析與雜訊過濾
+         7. Jina 純淨文章擷取、純文字淨化、去外部網站與去頂部標題
          ====================================================================== */
       function stripJinaHeaders(rawText) {
         let extractedTitle = '';
@@ -2226,21 +2264,24 @@
         return filtered.join('\n');
       }
 
+      /* 提取同網站章節導航連結（完全過濾其他網站與廣告域名） */
       function extractChapterLinksFromMarkdown(markdown, baseUrl) {
-        const linkRegex = /\[([^\]]{1,45})\]\(([^)\s]+)\)/g;
+        const linkRegex = /\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
         const detected = [];
         let prev = '';
         let next = '';
         let toc = '';
         const seen = new Set();
+        const baseHost = getRegistrableHost(baseUrl);
 
         let match;
         while ((match = linkRegex.exec(markdown)) !== null) {
           const label = match[1].trim();
           const rawHref = match[2].trim();
-          if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:')) continue;
+          if (!label || !rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:')) continue;
           const fullUrl = baseUrl ? resolveRelativeUrl(rawHref, baseUrl) : rawHref;
           if (!fullUrl || seen.has(fullUrl)) continue;
+          if (isExternalOrAdUrl(fullUrl, baseHost)) continue;
           seen.add(fullUrl);
 
           const lowerLabel = label.toLowerCase();
@@ -2300,105 +2341,182 @@
         return '';
       }
 
-      function markdownToSafeHtml(markdown, baseUrl) {
-        const safeText = escapeHtml(markdown);
-        const lines = safeText.split('\n');
-        let html = '';
+      /* 去除文章最上方的導覽選單、標題與章節名行 */
+      function stripLeadingTitles(lines, pageTitle) {
+        if (!Array.isArray(lines) || lines.length === 0) return lines;
+
+        const rawPageTitle = String(pageTitle || '').trim();
+        const titleParts = rawPageTitle
+          .split(/[-_|–—>›»]+/)
+          .map((s) => s.trim())
+          .filter((s) => s.length >= 2);
+
+        const navCategoryRe = /^(都市言情|玄幻魔法|武侠修真|武俠修真|穿越架空|科幻竞技|科幻競技|军事历史|軍事歷史|鬼话悬疑|鬼話懸疑|耽美小说|耽美小說|同人小说|同人小說|官场商战|官場商戰|乡土风情|鄉土風情|总排行榜|總排行榜|玄幻奇幻|现代言情|現代言情|古代言情|网游动漫|網遊動漫|灵异推理|靈異推理|全部小说|全部小說|完本小说|完本小說|阅读记录|閱讀記錄|我的书架|我的書架|排行榜|书库|書庫|分类|分類|全本|完本)$/;
+
+        const metaLineRe = /^(作者|字数|字數|更新时间|更新時間|分类|分類|类别|類別|状态|狀態|来源|來源|简介|簡介|当前位置|當前位置)\s*[:：]/;
+
+        const isHeaderOrTitleLine = (line) => {
+          const raw = String(line || '').trim();
+          if (!raw) return true;
+          if (/^#{1,6}\s+/.test(raw)) return true;
+
+          const clean = raw.replace(/^[#>*•·\s]+|[*]+$/g, '').trim();
+          if (!clean) return true;
+
+          if (navCategoryRe.test(clean) || metaLineRe.test(clean)) return true;
+          if (/^(首页|首頁)\s*[>›»]/.test(clean)) return true;
+
+          if (rawPageTitle && (clean === rawPageTitle || (clean.length >= 3 && rawPageTitle.includes(clean)))) {
+            return true;
+          }
+          if (titleParts.some((part) => clean === part || (clean.length >= 4 && part.includes(clean)) || (part.length >= 4 && clean.includes(part)))) {
+            return true;
+          }
+
+          // 若包含句末標點或對話引號，代表已進入正文，立即停止過濾
+          const hasEndPunct = /[。！？…；：,，、」』”'"]$/.test(clean);
+          const hasDialogueQuote = /[“「『”」』]/.test(clean);
+          if (hasEndPunct || hasDialogueQuote) return false;
+
+          // 在第一句正文出現前，所有無句末標點的短行（導覽項目、網站名、章節標題）一律視為頁首雜訊移除
+          if (clean.length <= 45) return true;
+
+          return false;
+        };
+
+        let startIdx = 0;
+        const maxHeaderScan = Math.min(lines.length, 40);
+        while (startIdx < maxHeaderScan && isHeaderOrTitleLine(lines[startIdx])) {
+          startIdx += 1;
+        }
+        return lines.slice(startIdx);
+      }
+
+      /* 核心純文字淨化器：只保留純正文，徹底去除其他網站、廣告推薦與上方標題 */
+      function purifyArticleContent(markdown, baseUrl, pageTitle) {
+        let text = applyNoiseFilterToMarkdown(markdown);
+        const baseHost = getRegistrableHost(baseUrl);
+
+        // 1. 移除所有 Markdown 圖片與空連結
+        text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+        text = text.replace(/\[\s*\]\([^)]*\)/g, '');
+
+        const endSectionRe = /^(you may like|recommended for you|recommended by|sponsored content|around the web|promoted links|more from|related articles|related posts|taboola|outbrain|guess you like|猜你喜欢|猜你喜歡|相关推荐|相關推薦|热门推荐|熱門推薦|延伸阅读|延伸閱讀|最新章节|最新章節|全部章节|全部章節|章节目录|章節目錄|本书简介|本書簡介|作品简介|作品簡介|作者其他作品|书友推荐|書友推薦|版权声明|版權聲明|免责声明|免責聲明)\s*[:：]?$/i;
+
+        const standaloneNoiseRe = /^(undo|sponsored|sponsoredsponsored|learn more|advertisement|ad|close|skip|read more|click here|share|tweet|pin|email|print|subscribe|sign in|log in|register|首页|首頁|书架|書架|排行|排行榜|完本|全本|分类|分類|搜索|搜尋|登录|登入|注册|註冊|客户端|app下载|app下載|手机版|手機版|电脑版|電腦版|繁体版|繁體版|简体版|簡體版|加入书架|加入書架|投推荐票|投推薦票|投月票|上一章|上一节|上一節|上一页|上一頁|下一章|下一节|下一節|下一页|下一頁|返回目录|返回目錄|章节列表|章節列表|报错|報錯|求收藏|求订阅|求訂閱)$/i;
+
+        const navLabelRe = /^(上一[章節节頁页回話话]|下一[章節节頁页回話话]|上頁|下頁|目錄|目录|返回目錄|返回目录|章節目錄|章节目录|章節列表|章节列表|首頁|首页|書架|书架|加入書架|加入书架|投推薦票|投推荐票|投月票|收藏|書籤|书签|登入|登录|註冊|注册|排行|排行榜|全本|完本|分類|分类|搜尋|搜索|prev|next|previous|contents|index|home|login|register)$/i;
+
+        const rawLines = text.split('\n');
+        const cleanedLines = [];
         let inCodeBlock = false;
-        let inUl = false;
-        let inOl = false;
 
-        const closeLists = () => {
-          if (inUl) { html += '</ul>'; inUl = false; }
-          if (inOl) { html += '</ol>'; inOl = false; }
-        };
+        for (let i = 0; i < rawLines.length; i++) {
+          let line = rawLines[i].trim();
+          if (!line) continue;
 
-        const renderInline = (str) => {
-          str = str.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt) => {
-            const cleanAlt = alt.trim();
-            return cleanAlt ? `<span class="text-xs text-mut italic">[圖片：${cleanAlt}]</span>` : '';
-          });
-          str = str.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
-            const decodedHref = href.replace(/&amp;/g, '&');
-            const isSafeProto = /^https?:\/\//i.test(decodedHref) || decodedHref.startsWith('/');
-            const finalHref = isSafeProto ? (baseUrl ? resolveRelativeUrl(decodedHref, baseUrl) : decodedHref) : '#';
-            return `<a href="${escapeHtml(finalHref)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
-          });
-          str = str.replace(/`([^`]+)`/g, '<code>$1</code>');
-          str = str.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-          str = str.replace(/__([^_]+)__/g, '<strong>$1</strong>');
-          str = str.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-          return str;
-        };
+          if (line.startsWith('```')) {
+            inCodeBlock = !inCodeBlock;
+            continue;
+          }
+          if (inCodeBlock) continue;
 
-        for (let i = 0; i < lines.length; i++) {
-          const line = lines[i];
-          const trimmed = line.trim();
+          // 忽略分隔線
+          if (/^([-*_]){3,}$/.test(line)) continue;
 
-          if (trimmed.startsWith('```')) {
-            closeLists();
-            if (!inCodeBlock) {
-              inCodeBlock = true;
-              html += '<pre><code>';
+          // 偵測底部廣告/推薦區塊標題，若已取得正文則直接截斷後續外部推薦雜訊
+          if (endSectionRe.test(line)) {
+            if (cleanedLines.length >= 2) break;
+            continue;
+          }
+
+          // 檢查並處理該行中的所有 Markdown 連結 [label](url)
+          const linkPattern = /\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+          let hasExternalLink = false;
+          let totalLinks = 0;
+          let navLinks = 0;
+          let linkChars = 0;
+          const matches = [];
+          let m;
+          while ((m = linkPattern.exec(line)) !== null) {
+            const label = m[1].trim();
+            const rawHref = m[2].trim();
+            const fullUrl = baseUrl ? resolveRelativeUrl(rawHref, baseUrl) : rawHref;
+            const isExt = isExternalOrAdUrl(fullUrl, baseHost);
+            totalLinks += 1;
+            if (isExt) hasExternalLink = true;
+            if (!label || navLabelRe.test(label)) navLinks += 1;
+            linkChars += label.length;
+            matches.push({ fullMatch: m[0], label, isExt });
+          }
+
+          if (totalLinks > 0) {
+            // 若包含任何其他網站/廣告連結：移除外部連結；若整行屬於廣告推薦卡片則整行丟棄
+            if (hasExternalLink) {
+              for (const item of matches) {
+                if (item.isExt) {
+                  line = line.replace(item.fullMatch, '');
+                } else {
+                  line = line.replace(item.fullMatch, item.label);
+                }
+              }
+              line = line.replace(/\|\s*$/g, '').trim();
+              if (!line || line.length < 45 || /(sponsored|learn more|taboola|outbrain|undo|\|)/i.test(line)) {
+                continue;
+              }
             } else {
-              inCodeBlock = false;
-              html += '</code></pre>';
+              // 同網站連結：若為導覽列、多連結選單或整行幾乎都是連結，整行丟棄
+              const plainLen = line.replace(linkPattern, '$1').trim().length;
+              if (navLinks === totalLinks || totalLinks >= 2 || (plainLen > 0 && linkChars / plainLen > 0.55)) {
+                continue;
+              }
+              // 若為段落中的單一普通文字超連結，僅保留純文字，去除網址與超連結
+              line = line.replace(linkPattern, (_, lbl) => lbl.trim());
             }
-            continue;
-          }
-          if (inCodeBlock) {
-            html += line + '\n';
-            continue;
           }
 
-          if (!trimmed) {
-            closeLists();
-            continue;
+          // 清除任何殘留的網址 (http/https/www)、空括號與 HTML 標籤
+          line = line
+            .replace(/https?:\/\/[^\s<>"{}|\\^`\[\]]+/gi, '')
+            .replace(/\bwww\.[^\s<>"{}|\\^`\[\]]+/gi, '')
+            .replace(/\[\s*\]\(\s*\)/g, '')
+            .replace(/\[\s*\]/g, '')
+            .replace(/<[^>]+>/g, '')
+            .trim();
+
+          if (!line) continue;
+
+          // 去除 Markdown 格式符號，確保輸出純淨文字
+          if (!/^#{1,6}\s+/.test(line)) {
+            line = line
+              .replace(/^>\s*/, '')
+              .replace(/^[-*+]\s+/, '')
+              .replace(/\*\*([^*]+)\*\*/g, '$1')
+              .replace(/__([^_]+)__/g, '$1')
+              .replace(/\*([^*]+)\*/g, '$1')
+              .replace(/`([^`]+)`/g, '$1')
+              .trim();
           }
 
-          if (/^([-*_]){3,}$/.test(trimmed)) {
-            closeLists();
-            html += '<hr />';
-            continue;
-          }
+          if (!line) continue;
 
-          const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
-          if (headingMatch) {
-            closeLists();
-            const level = headingMatch[1].length;
-            html += `<h${level}>${renderInline(headingMatch[2])}</h${level}>`;
-            continue;
-          }
+          // 過濾獨立廣告/介面雜訊字詞與其他網站域名殘留
+          if (standaloneNoiseRe.test(line)) continue;
+          if (/(taboola\.com|breathewelltoday\.com|googlesyndication\.com|doubleclick\.net)/i.test(line)) continue;
 
-          if (trimmed.startsWith('&gt;')) {
-            closeLists();
-            html += `<blockquote>${renderInline(trimmed.replace(/^&gt;\s?/, ''))}</blockquote>`;
-            continue;
-          }
-
-          const ulMatch = trimmed.match(/^[-*+]\s+(.+)$/);
-          if (ulMatch) {
-            if (inOl) { html += '</ol>'; inOl = false; }
-            if (!inUl) { html += '<ul>'; inUl = true; }
-            html += `<li>${renderInline(ulMatch[1])}</li>`;
-            continue;
-          }
-
-          const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
-          if (olMatch) {
-            if (inUl) { html += '</ul>'; inUl = false; }
-            if (!inOl) { html += '<ol>'; inOl = true; }
-            html += `<li>${renderInline(olMatch[1])}</li>`;
-            continue;
-          }
-
-          closeLists();
-          html += `<p>${renderInline(trimmed)}</p>`;
+          cleanedLines.push(line);
         }
 
-        closeLists();
-        if (inCodeBlock) html += '</code></pre>';
-        return html || '<p class="text-mut text-center py-8">此頁面未解析到可閱讀的文字內容。</p>';
+        // 去除上方標題與章節標題行
+        const bodyLines = stripLeadingTitles(cleanedLines, pageTitle);
+        return bodyLines.map((l) => l.replace(/^#{1,6}\s+/, '').trim()).filter(Boolean);
+      }
+
+      function linesToPureTextHtml(paragraphs) {
+        if (!Array.isArray(paragraphs) || paragraphs.length === 0) {
+          return '<p class="text-mut text-center py-8">此頁面未解析到可閱讀的純文字內容。</p>';
+        }
+        return paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('');
       }
 
       /* 載入網址並擷取文章 */
@@ -2417,7 +2535,7 @@
         $('welcomeSection').classList.add('hidden');
         $('readerSection').classList.add('hidden');
         $('loadingBanner').classList.remove('hidden');
-        $('loadingText').textContent = `正在純淨擷取：${normalizedUrl}`;
+        $('loadingText').textContent = '正在純淨擷取並過濾標題與外部網站...';
 
         try {
           const jinaEndpoint = `https://r.jina.ai/${normalizedUrl}`;
@@ -2522,42 +2640,36 @@
           pushToSupabase({
             url: null,
             title,
-            content: raw.slice(0, 100000),
+            content: state.currentArticle.cleanText.slice(0, 100000),
             meta: { sourceType: 'paste' }
           });
         }
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast('已純淨排版您貼上的文章', 'success');
+        showToast('已純淨渲染正文內容', 'success');
       }
 
-      /* 渲染目前文章並更新字數、章節按鈕與收藏狀態 */
+      /* 渲染目前文章（僅純文字正文，預設不顯示上方標題與其他網站） */
       function renderCurrentArticle() {
         const art = state.currentArticle;
         $('loadingBanner').classList.add('hidden');
         $('welcomeSection').classList.add('hidden');
         $('readerSection').classList.remove('hidden');
 
-        const filteredMd = applyNoiseFilterToMarkdown(art.rawMarkdown);
-        const safeHtml = markdownToSafeHtml(filteredMd, art.url);
+        const pureParagraphs = purifyArticleContent(art.rawMarkdown, art.url, art.title);
+        const safeHtml = linesToPureTextHtml(pureParagraphs);
 
         $('articleTitle').textContent = art.title;
+        $('articleHeaderCard').classList.toggle('hidden', !state.settings.showTopTitle);
         $('articleContent').innerHTML = safeHtml;
-        art.cleanText = ($('articleContent').innerText || '').trim();
+        art.cleanText = pureParagraphs.join('\n\n');
 
         const wordCount = art.cleanText.replace(/\s+/g, '').length;
         $('articleWordCountBadge').textContent = `${wordCount.toLocaleString()} 字`;
-        $('articleSourceBadge').innerHTML = art.sourceType === 'url'
-          ? '<i class="fa-solid fa-globe"></i> 網頁純淨擷取'
-          : '<i class="fa-regular fa-clipboard"></i> 直接貼上文字';
 
         if (art.url) {
-          $('articleUrlRow').classList.remove('hidden');
-          $('articleUrlDisplay').textContent = art.url;
-          $('openOriginalUrlLink').href = art.url;
           $('chapterNavCard').classList.remove('hidden');
         } else {
-          $('articleUrlRow').classList.add('hidden');
           $('chapterNavCard').classList.add('hidden');
         }
 
@@ -2594,7 +2706,7 @@
         const listEl = $('detectedLinksList');
         const links = state.currentArticle.detectedLinks || [];
         if (links.length === 0) {
-          listEl.innerHTML = '<div class="text-xs text-mut text-center py-4">此篇文章內未偵測到章節相關連結</div>';
+          listEl.innerHTML = '<div class="text-xs text-mut text-center py-4">此篇文章內未偵測到同網站章節連結</div>';
           return;
         }
         listEl.innerHTML = links.map((item, idx) => {
@@ -2967,7 +3079,7 @@
           return;
         }
         listEl.innerHTML = state.sbRecords.map((rec, idx) => {
-          const textBody = rec.content || rec.meta?.content || '';
+          const textBody = rec.content_snippet || rec.content || rec.meta?.content || '';
           const preview = rec.url ? rec.url : (textBody ? textBody.slice(0, 80) : '');
           const timeStr = rec.created_at ? formatTimeAgo(new Date(rec.created_at).getTime()) : '';
           return `
@@ -2987,7 +3099,7 @@
         listEl.querySelectorAll('.sb-open-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             const rec = state.sbRecords[Number(btn.dataset.idx)];
-            const textBody = rec?.content || rec?.meta?.content || '';
+            const textBody = rec?.content_snippet || rec?.content || rec?.meta?.content || '';
             if (rec && rec.url && /^https?:\/\//i.test(rec.url)) {
               loadArticleFromUrl(rec.url);
             } else if (rec && textBody) {
@@ -3023,6 +3135,14 @@
           updateSbUI();
           showToast('Supabase 雲端登入成功（有效期限 24 小時）', 'success');
           await fetchSbHistoryRecords();
+          if (state.sbConfig.autoSync && state.currentArticle && state.currentArticle.rawMarkdown) {
+            await pushToSupabase({
+              url: state.currentArticle.url || null,
+              title: state.currentArticle.title,
+              content: state.currentArticle.cleanText.slice(0, 100000),
+              meta: { sourceType: state.currentArticle.sourceType }
+            });
+          }
         } catch (err) {
           const msg = /email not confirmed/i.test(err.message || '')
             ? '此信箱尚未驗證，請收信點擊連結，或到 Supabase 後台關閉 Confirm email'
@@ -3096,12 +3216,22 @@
       async function fetchSbHistoryRecords() {
         if (!isSbLoggedIn()) return;
         try {
-          const { data, error } = await state.sbClient
+          let { data, error } = await state.sbClient
             .from('web_inputs')
             .select('*')
             .eq('input_type', 'history')
             .order('created_at', { ascending: false })
             .limit(50);
+
+          if (error && /column .*created_at.* does not exist/i.test(error.message || '')) {
+            const fallbackRes = await state.sbClient
+              .from('web_inputs')
+              .select('*')
+              .eq('input_type', 'history')
+              .limit(50);
+            data = fallbackRes.data;
+            error = fallbackRes.error;
+          }
 
           if (error) throw error;
           state.sbRecords = data || [];
@@ -3115,39 +3245,67 @@
       async function pushToSupabase({ url = null, title = '', content = '', meta = {} }) {
         if (!isSbLoggedIn()) return;
         try {
+          const snippetText = content ? String(content) : '';
+          const cleanUrl = url ? String(url).trim() : null;
           const baseRow = {
             user_id: state.sbSession.user.id,
             input_type: 'history',
-            title: String(title || url || '未命名文章').slice(0, 300),
-            url: url ? String(url) : null
-          };
-          const mergedMeta = {
-            ...(meta || {}),
-            ...(content ? { content: String(content) } : {})
+            title: String(title || cleanUrl || '未命名文章').slice(0, 300),
+            url: cleanUrl
           };
 
-          let { error } = await state.sbClient
-            .from('web_inputs')
-            .insert({ ...baseRow, content: content ? String(content) : null, meta: mergedMeta });
-
-          if (error && /column .*content.* does not exist/i.test(error.message || '')) {
-            const retryRes = await state.sbClient
+          const writeRow = async (extraFields) => {
+            const payload = { ...baseRow, ...extraFields };
+            if (cleanUrl) {
+              return await state.sbClient
+                .from('web_inputs')
+                .upsert(payload, { onConflict: 'user_id,url,input_type' });
+            }
+            return await state.sbClient
               .from('web_inputs')
-              .insert({ ...baseRow, meta: mergedMeta });
-            error = retryRes.error;
+              .insert(payload);
+          };
+
+          let { error } = await writeRow({
+            content_snippet: snippetText,
+            created_at: new Date().toISOString()
+          });
+
+          if (error && /column .*created_at.* does not exist/i.test(error.message || '')) {
+            const retryNoTime = await writeRow({ content_snippet: snippetText });
+            error = retryNoTime.error;
           }
 
-          if (error && /column .*meta.* does not exist/i.test(error.message || '')) {
-            const retryMinimal = await state.sbClient
-              .from('web_inputs')
-              .insert(baseRow);
+          if (error && /column .*content_snippet.* does not exist/i.test(error.message || '')) {
+            const retryContent = await writeRow({ content: snippetText || null });
+            error = retryContent.error;
+          }
+
+          if (error && /column .*content.* does not exist/i.test(error.message || '')) {
+            const retryMinimal = await writeRow({});
             error = retryMinimal.error;
+          }
+
+          if (error && (error.code === '23505' || /duplicate key/i.test(error.message || '')) && cleanUrl) {
+            const { error: updateErr } = await state.sbClient
+              .from('web_inputs')
+              .update({ title: baseRow.title })
+              .eq('user_id', baseRow.user_id)
+              .eq('url', cleanUrl)
+              .eq('input_type', 'history');
+            error = updateErr;
           }
 
           if (error) throw error;
           await fetchSbHistoryRecords();
+          showToast('已同步至雲端紀錄', 'success');
         } catch (err) {
           console.warn('[Supabase] push record failed:', err);
+          const rawMsg = err?.message || '未知錯誤';
+          const friendlyMsg = /row-level security|permission denied/i.test(rawMsg)
+            ? '請確認 Supabase 的 web_inputs 已開啟 INSERT 與 UPDATE 權限（user_id = auth.uid()）'
+            : rawMsg;
+          showToast(`雲端寫入失敗：${friendlyMsg}`, 'error');
         }
       }
 
@@ -3613,7 +3771,7 @@
           return;
         }
         const textarea = document.createElement('textarea');
-        textarea.value = `${state.currentArticle.title}\n\n${text}`;
+        textarea.value = text;
         textarea.style.position = 'fixed';
         textarea.style.opacity = '0';
         document.body.appendChild(textarea);
@@ -3629,14 +3787,12 @@
 
       function exportCurrentArticle(ext) {
         const art = state.currentArticle;
-        if (!art.rawMarkdown) {
+        if (!art.cleanText) {
           showToast('目前沒有可匯出的文章內容', 'warn');
           return;
         }
         const safeName = (art.title || '純淨文章').replace(/[\\/:*?"<>|]/g, '_').slice(0, 50);
-        const content = ext === 'md'
-          ? `# ${art.title}\n\n${art.url ? `> 來源：${art.url}\n\n` : ''}${applyNoiseFilterToMarkdown(art.rawMarkdown)}`
-          : `${art.title}\n${art.url ? `來源：${art.url}\n` : ''}\n${art.cleanText}`;
+        const content = art.cleanText;
 
         const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -3738,7 +3894,7 @@
           state.settings.touchSafeLock = !state.settings.touchSafeLock;
           applyTouchSafeUI();
           saveSettings();
-          showToast(state.settings.touchSafeLock ? '防誤觸鎖定已開啟：內文連結禁止點擊' : '防誤觸鎖定已關閉：內文連結可正常點擊', 'info');
+          showToast(state.settings.touchSafeLock ? '防誤觸鎖定已開啟：內文連結禁止點擊' : '防誤觸鎖定已關閉', 'info');
         };
         $('topTouchLockBtn').addEventListener('click', toggleTouchSafe);
         $('mobTouchLockBtn').addEventListener('click', toggleTouchSafe);
@@ -3930,6 +4086,11 @@
           applyAllVisualSettings();
           saveSettings();
         });
+        $('showTopTitleToggle').addEventListener('change', (e) => {
+          state.settings.showTopTitle = e.target.checked;
+          applyAllVisualSettings();
+          saveSettings();
+        });
         $('autoResumeToggle').addEventListener('change', (e) => {
           state.settings.autoResumeLastUrl = e.target.checked;
           saveSettings();
@@ -4112,6 +4273,23 @@
         });
         $('sbRefreshSyncBtn').addEventListener('click', async () => {
           await fetchSbHistoryRecords();
+          if (state.currentArticle && state.currentArticle.rawMarkdown) {
+            const alreadySynced = state.sbRecords.some((r) =>
+              (state.currentArticle.url && r.url === state.currentArticle.url) ||
+              (!state.currentArticle.url && r.title === state.currentArticle.title)
+            );
+            if (!alreadySynced) {
+              await pushToSupabase({
+                url: state.currentArticle.url || null,
+                title: state.currentArticle.title,
+                content: state.currentArticle.sourceType === 'paste'
+                  ? state.currentArticle.cleanText.slice(0, 100000)
+                  : state.currentArticle.cleanText.slice(0, 260),
+                meta: { sourceType: state.currentArticle.sourceType }
+              });
+              return;
+            }
+          }
           showToast('已完成雲端紀錄同步', 'success');
         });
 
