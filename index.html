@@ -2640,7 +2640,7 @@
           pushToSupabase({
             url: null,
             title,
-            content: state.currentArticle.cleanText.slice(0, 100000),
+            content: state.currentArticle.cleanText.slice(0, 15000),
             meta: { sourceType: 'paste' }
           });
         }
@@ -3079,14 +3079,16 @@
           return;
         }
         listEl.innerHTML = state.sbRecords.map((rec, idx) => {
-          const textBody = rec.content_snippet || rec.content || rec.meta?.content || '';
-          const preview = rec.url ? rec.url : (textBody ? textBody.slice(0, 80) : '');
+          const isUrlRecord = Boolean(rec.url && /^https?:\/\//i.test(rec.url));
+          const subLabel = isUrlRecord
+            ? rec.url
+            : (rec._cachedContent ? '純文字筆記・已快取（點擊立即開啟）' : '純文字筆記・點擊按需載入全文');
           const timeStr = rec.created_at ? formatTimeAgo(new Date(rec.created_at).getTime()) : '';
           return `
             <div class="surface-card rounded-2xl p-3 flex items-center justify-between gap-2">
               <button type="button" class="sb-open-btn text-left min-w-0 flex-1" data-idx="${idx}">
                 <div class="text-xs font-bold truncate">${escapeHtml(rec.title || rec.url || '無標題紀錄')}</div>
-                ${preview ? `<div class="text-[11px] text-mut truncate mt-0.5">${escapeHtml(preview)}</div>` : ''}
+                <div class="text-[11px] text-mut truncate mt-0.5">${escapeHtml(subLabel)}</div>
                 ${timeStr ? `<div class="text-[10px] text-sec mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(timeStr)}</div>` : ''}
               </button>
               <button type="button" class="sb-del-btn soft-btn rounded-xl w-8 h-8 flex items-center justify-center shrink-0" data-id="${escapeHtml(rec.id)}" style="color: var(--danger);" title="刪除此雲端紀錄">
@@ -3097,13 +3099,13 @@
         }).join('');
 
         listEl.querySelectorAll('.sb-open-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
+          btn.addEventListener('click', async () => {
             const rec = state.sbRecords[Number(btn.dataset.idx)];
-            const textBody = rec?.content_snippet || rec?.content || rec?.meta?.content || '';
-            if (rec && rec.url && /^https?:\/\//i.test(rec.url)) {
+            if (!rec) return;
+            if (rec.url && /^https?:\/\//i.test(rec.url)) {
               loadArticleFromUrl(rec.url);
-            } else if (rec && textBody) {
-              loadPastedArticle(rec.title, textBody);
+            } else {
+              await openSbRecordOnDemand(rec);
             }
           });
         });
@@ -3113,6 +3115,49 @@
             await deleteSbHistoryRecord(btn.dataset.id);
           });
         });
+      }
+
+      async function openSbRecordOnDemand(rec) {
+        if (!rec || !rec.id) return;
+        if (rec._cachedContent) {
+          loadPastedArticle(rec.title, rec._cachedContent);
+          return;
+        }
+        if (!isSbLoggedIn()) {
+          showToast('請先登入雲端帳戶再載入全文', 'warn');
+          return;
+        }
+        try {
+          showToast('正在從雲端按需載入純文字全文...', 'info');
+          let { data, error } = await state.sbClient
+            .from('web_inputs')
+            .select('id, title, content_snippet')
+            .eq('id', rec.id)
+            .single();
+
+          if (error && /column .*content_snippet.* does not exist/i.test(error.message || '')) {
+            const fallbackRes = await state.sbClient
+              .from('web_inputs')
+              .select('id, title, content')
+              .eq('id', rec.id)
+              .single();
+            data = fallbackRes.data;
+            error = fallbackRes.error;
+          }
+
+          if (error) throw error;
+          const textBody = data?.content_snippet || data?.content || '';
+          if (!textBody.trim()) {
+            showToast('此筆雲端紀錄未包含可讀取的純文字內容', 'warn');
+            return;
+          }
+          rec._cachedContent = textBody;
+          renderSbRecords();
+          loadPastedArticle(data?.title || rec.title, textBody);
+        } catch (err) {
+          console.warn('[Supabase] load full record on demand error:', err);
+          showToast(`載入雲端全文失敗：${err.message}`, 'error');
+        }
       }
 
       async function sbLogin(email, password) {
@@ -3139,7 +3184,9 @@
             await pushToSupabase({
               url: state.currentArticle.url || null,
               title: state.currentArticle.title,
-              content: state.currentArticle.cleanText.slice(0, 100000),
+              content: state.currentArticle.sourceType === 'paste'
+                ? state.currentArticle.cleanText.slice(0, 15000)
+                : state.currentArticle.cleanText.slice(0, 260),
               meta: { sourceType: state.currentArticle.sourceType }
             });
           }
@@ -3218,23 +3265,30 @@
         try {
           let { data, error } = await state.sbClient
             .from('web_inputs')
-            .select('*')
+            .select('id, title, url, created_at')
             .eq('input_type', 'history')
             .order('created_at', { ascending: false })
-            .limit(50);
+            .limit(20);
 
           if (error && /column .*created_at.* does not exist/i.test(error.message || '')) {
             const fallbackRes = await state.sbClient
               .from('web_inputs')
-              .select('*')
+              .select('id, title, url')
               .eq('input_type', 'history')
-              .limit(50);
+              .limit(20);
             data = fallbackRes.data;
             error = fallbackRes.error;
           }
 
           if (error) throw error;
-          state.sbRecords = data || [];
+          const prevCache = new Map(
+            state.sbRecords
+              .filter((r) => r._cachedContent)
+              .map((r) => [r.id, r._cachedContent])
+          );
+          state.sbRecords = (data || []).map((row) => (
+            prevCache.has(row.id) ? { ...row, _cachedContent: prevCache.get(row.id) } : row
+          ));
           renderSbRecords();
         } catch (err) {
           console.warn('[Supabase] fetch records error:', err);
@@ -4283,7 +4337,7 @@
                 url: state.currentArticle.url || null,
                 title: state.currentArticle.title,
                 content: state.currentArticle.sourceType === 'paste'
-                  ? state.currentArticle.cleanText.slice(0, 100000)
+                  ? state.currentArticle.cleanText.slice(0, 15000)
                   : state.currentArticle.cleanText.slice(0, 260),
                 meta: { sourceType: state.currentArticle.sourceType }
               });
