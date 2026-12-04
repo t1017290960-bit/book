@@ -7,6 +7,8 @@
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Supabase JS v2 CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <!-- Font Awesome 6 CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <!-- Google Fonts: Inter & Noto Serif/Sans TC fallback -->
@@ -1119,24 +1121,35 @@
           <div id="historyList" class="space-y-2"></div>
         </div>
 
-        <!-- 分頁 D：PocketBase 雲端紀錄與 24 小時帳戶同步 (可摺疊 details) -->
+        <!-- 分頁 D：Supabase 雲端紀錄與 24 小時帳戶同步 (可摺疊 details) -->
         <div id="libTab-cloud" class="lib-tab-panel hidden space-y-4">
-          <details id="pbCloudDetails" open class="surface-elevated rounded-2xl border border-sub overflow-hidden">
+          <details id="sbCloudDetails" open class="surface-elevated rounded-2xl border border-sub overflow-hidden">
             <summary class="px-4 py-3.5 cursor-pointer select-none flex items-center justify-between font-semibold text-sm">
               <span class="flex items-center gap-2">
                 <i class="fa-solid fa-cloud-arrow-up text-acc"></i>
-                PocketBase 雲端同步與 24 小時帳戶管理
+                Supabase 雲端同步與 24 小時帳戶管理
               </span>
-              <span id="pbStatusBadge" class="text-[11px] px-2.5 py-0.5 rounded-full soft-btn">未登入</span>
+              <span id="sbStatusBadge" class="text-[11px] px-2.5 py-0.5 rounded-full soft-btn">未登入</span>
             </summary>
 
             <div class="p-4 pt-1 border-t border-sub space-y-4">
-              <!-- 伺服器網址設定 -->
-              <div class="space-y-1.5">
-                <label class="block text-xs font-semibold text-sec">PocketBase 伺服器網址</label>
+              <!-- Supabase 專案網址與 Publishable Key 設定 -->
+              <div class="space-y-2">
+                <label class="block text-xs font-semibold text-sec">Supabase 專案連線設定</label>
+                <input
+                  id="sbUrlInput"
+                  type="url"
+                  class="soft-input w-full rounded-xl px-3 py-2 text-xs"
+                  placeholder="https://malzsozlmawfohsqpbro.supabase.co"
+                />
                 <div class="flex gap-2">
-                  <input id="pbUrlInput" type="url" class="soft-input flex-1 rounded-xl px-3 py-2 text-xs" placeholder="https://equally-states-transmission-gate.trycloudflare.com" />
-                  <button id="pbSaveUrlBtn" type="button" class="soft-btn rounded-xl px-3 py-2 text-xs font-semibold shrink-0">儲存</button>
+                  <input
+                    id="sbKeyInput"
+                    type="password"
+                    class="soft-input flex-1 rounded-xl px-3 py-2 text-xs font-mono"
+                    placeholder="Publishable / Anon Key"
+                  />
+                  <button id="sbSaveConfigBtn" type="button" class="soft-btn rounded-xl px-3 py-2 text-xs font-semibold shrink-0">儲存</button>
                 </div>
               </div>
 
@@ -1146,24 +1159,24 @@
                   <div class="font-semibold">載入網址 / 貼上文章時自動同步至雲端</div>
                   <div class="text-[11px] text-mut">寫入 <code class="px-1 rounded">web_inputs</code> (input_type: history)</div>
                 </div>
-                <input id="pbAutoSyncToggle" type="checkbox" class="w-5 h-5 accent-emerald-600 cursor-pointer" />
+                <input id="sbAutoSyncToggle" type="checkbox" class="w-5 h-5 accent-emerald-600 cursor-pointer" />
               </div>
 
               <!-- 已登入帳戶資訊區 -->
-              <div id="pbLoggedInPanel" class="hidden surface-card rounded-2xl p-3.5 space-y-3">
+              <div id="sbLoggedInPanel" class="hidden surface-card rounded-2xl p-3.5 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0">
                     <div class="text-xs font-bold flex items-center gap-1.5">
                       <i class="fa-solid fa-circle-check text-acc"></i>
-                      <span id="pbUserEmailDisplay" class="truncate">user@example.com</span>
+                      <span id="sbUserEmailDisplay" class="truncate">user@example.com</span>
                     </div>
-                    <div id="pbExpiryDisplay" class="text-[11px] text-mut mt-0.5">24 小時登入效期：剩餘 -- 小時</div>
+                    <div id="sbExpiryDisplay" class="text-[11px] text-mut mt-0.5">24 小時登入效期：剩餘 -- 小時</div>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="pbRefreshSyncBtn" type="button" class="soft-btn rounded-xl px-3 py-1.5 text-xs font-semibold" title="重新載入雲端紀錄">
+                    <button id="sbRefreshSyncBtn" type="button" class="soft-btn rounded-xl px-3 py-1.5 text-xs font-semibold" title="重新載入雲端紀錄">
                       <i class="fa-solid fa-rotate"></i> 同步
                     </button>
-                    <button id="pbLogoutBtn" type="button" class="soft-btn rounded-xl px-3 py-1.5 text-xs font-semibold" style="color: var(--danger);">
+                    <button id="sbLogoutBtn" type="button" class="soft-btn rounded-xl px-3 py-1.5 text-xs font-semibold" style="color: var(--danger);">
                       登出
                     </button>
                   </div>
@@ -1171,18 +1184,18 @@
               </div>
 
               <!-- 登入 / 註冊 / 切換帳戶摺疊區塊 -->
-              <details id="pbAuthFormDetails" open class="rounded-2xl border border-sub p-3.5">
-                <summary id="pbAuthFormSummary" class="text-xs font-semibold cursor-pointer select-none text-sec">
+              <details id="sbAuthFormDetails" open class="rounded-2xl border border-sub p-3.5">
+                <summary id="sbAuthFormSummary" class="text-xs font-semibold cursor-pointer select-none text-sec">
                   登入或建立雲端帳戶
                 </summary>
                 <div class="mt-3 space-y-2.5">
-                  <input id="pbEmailInput" type="email" placeholder="電子郵件 (Email)" class="soft-input w-full rounded-xl px-3.5 py-2.5 text-xs" />
-                  <input id="pbPasswordInput" type="password" placeholder="密碼 (建立帳戶需至少 8 碼)" class="soft-input w-full rounded-xl px-3.5 py-2.5 text-xs" />
+                  <input id="sbEmailInput" type="email" placeholder="電子郵件 (Email)" class="soft-input w-full rounded-xl px-3.5 py-2.5 text-xs" />
+                  <input id="sbPasswordInput" type="password" placeholder="密碼 (建立帳戶需至少 6 碼)" class="soft-input w-full rounded-xl px-3.5 py-2.5 text-xs" />
                   <div class="flex flex-wrap gap-2 pt-1">
-                    <button id="pbLoginBtn" type="button" class="accent-btn rounded-xl px-4 py-2 text-xs font-semibold flex-1">
+                    <button id="sbLoginBtn" type="button" class="accent-btn rounded-xl px-4 py-2 text-xs font-semibold flex-1">
                       <i class="fa-solid fa-right-to-bracket mr-1"></i> 登入 (24h 效期)
                     </button>
-                    <button id="pbRegisterBtn" type="button" class="soft-btn rounded-xl px-4 py-2 text-xs font-semibold flex-1">
+                    <button id="sbRegisterBtn" type="button" class="soft-btn rounded-xl px-4 py-2 text-xs font-semibold flex-1">
                       <i class="fa-solid fa-user-plus mr-1"></i> 建立新帳戶
                     </button>
                   </div>
@@ -1193,9 +1206,9 @@
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
                   <h4 class="text-xs font-bold text-sec">雲端閱讀紀錄 (web_inputs)</h4>
-                  <span id="pbRecordsCount" class="text-[11px] text-mut">0 筆</span>
+                  <span id="sbRecordsCount" class="text-[11px] text-mut">0 筆</span>
                 </div>
-                <div id="pbRecordsList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                <div id="sbRecordsList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
                   <div class="text-xs text-mut text-center py-4">登入後即可檢視並一鍵載入雲端閱讀紀錄</div>
                 </div>
               </div>
@@ -1759,12 +1772,13 @@
         BOOKMARKS: 'pureReader_bookmarks_v2',
         LAST_URL: 'pureReader_lastUrl_v2',
         STATS: 'pureReader_dailyStats_v2',
-        PB_CONFIG: 'pureReader_pbConfig_v2',
-        PB_AUTH: 'pureReader_pbAuth_v2'
+        SB_CONFIG: 'pureReader_sbConfig_v2',
+        SB_EXPIRES: 'pureReader_sbExpiresAt_v2'
       };
 
-      const DEFAULT_PB_URL = 'https://equally-states-transmission-gate.trycloudflare.com';
-      const PB_SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 嚴格 24 小時效期
+      const DEFAULT_SB_URL = 'https://malzsozlmawfohsqpbro.supabase.co';
+      const DEFAULT_SB_KEY = 'sb_publishable_F1Gu0lKuyBAqpH-TM_owXg_UWZs4B2b';
+      const SB_SESSION_DURATION_MS = 24 * 60 * 60 * 1000; // 嚴格 24 小時效期
 
       const THEMES = [
         { id: 'sage', name: '豆沙柔綠', desc: '推薦護眼', bg: '#e7efe6', text: '#253328', icon: 'fa-leaf' },
@@ -1867,10 +1881,12 @@
         ttsSleepInterval: null,
         // Wake Lock
         wakeLockSentinel: null,
-        // PocketBase
-        pbConfig: { url: DEFAULT_PB_URL, autoSync: true },
-        pbAuth: null, // { token, record, loginAt, expiresAt }
-        pbRecords: []
+        // Supabase 雲端狀態
+        sbClient: null,
+        sbConfig: { url: DEFAULT_SB_URL, key: DEFAULT_SB_KEY, autoSync: true },
+        sbSession: null,
+        sbExpiresAt: 0,
+        sbRecords: []
       };
 
       /* ======================================================================
@@ -1977,12 +1993,10 @@
          ====================================================================== */
       function applyAllVisualSettings() {
         const s = state.settings;
-        // 主題
         document.documentElement.setAttribute('data-theme', s.theme);
         const themeObj = THEMES.find((t) => t.id === s.theme) || THEMES[0];
         $('headerSubStatus').textContent = `${themeObj.name}・護眼連載`;
 
-        // 抗藍光與夜間調光罩
         $('blueLightOverlay').style.opacity = (s.blueLight / 100).toFixed(2);
         $('dimmerOverlay').style.opacity = (s.dimmer / 100).toFixed(2);
         $('blueLightSlider').value = s.blueLight;
@@ -1990,13 +2004,11 @@
         $('dimmerSlider').value = s.dimmer;
         $('dimmerValLabel').textContent = `${s.dimmer}%`;
 
-        // 閱讀聚焦尺
         $('focusRulerToggle').checked = s.focusRuler;
         $('focusHeightSlider').value = s.focusHeight;
         $('focusHeightValLabel').textContent = `${s.focusHeight}px`;
         updateFocusRulerLayout();
 
-        // 排版 CSS 變數
         const rootStyle = document.documentElement.style;
         rootStyle.setProperty('--reader-font-size', `${s.fontSize}px`);
         rootStyle.setProperty('--reader-line-height', s.lineHeight);
@@ -2006,7 +2018,6 @@
         rootStyle.setProperty('--reader-indent', s.firstLineIndent ? '2em' : '0em');
         $('articleContainer').style.maxWidth = s.maxWidth;
 
-        // 同步 UI 顯示
         $('fontSizeSlider').value = s.fontSize;
         $('fontSizeValLabel').textContent = `${s.fontSize}px`;
         $('quickFontSizeBadge').textContent = s.fontSize;
@@ -2016,7 +2027,6 @@
         $('tapZoneTurnToggle').checked = s.tapZoneTurn;
         $('noiseFilterTextarea').value = s.noiseFilterRules;
 
-        // 自動捲動與語音設定 UI
         $('autoScrollSpeedSlider').value = s.autoScrollSpeed;
         $('autoScrollSpeedDisplay').textContent = s.autoScrollSpeed;
         $('autoScrollSettingSpeedLabel').textContent = `${s.autoScrollSpeed} 級`;
@@ -2027,10 +2037,7 @@
         $('ttsPitchValLabel').textContent = Number(s.ttsPitch).toFixed(1);
         $('ttsAutoNextToggle').checked = s.ttsAutoNext;
 
-        // 防誤觸鎖定狀態
         applyTouchSafeUI();
-
-        // 高亮各選項按鈕
         highlightOptionButtons();
       }
 
@@ -2256,7 +2263,6 @@
         return { detected, prev, next, toc };
       }
 
-      /* 智慧推算上下章節網址 (支援 query 與路徑尾端數字補零遞增/遞減) */
       function inferChapterUrl(currentUrl, delta) {
         if (!currentUrl) return '';
         try {
@@ -2275,7 +2281,6 @@
             }
           }
 
-          // 路徑尾端數字（例如 /chapter_005.html 或 /read/123/）
           const pathMatch = urlObj.pathname.match(/^(.*?)(\d+)(\.[a-zA-Z0-9]+|\/)?$/);
           if (pathMatch) {
             const prefix = pathMatch[1];
@@ -2295,7 +2300,6 @@
         return '';
       }
 
-      /* 安全 Markdown 轉純淨 HTML (嚴格 XSS 跳脫) */
       function markdownToSafeHtml(markdown, baseUrl) {
         const safeText = escapeHtml(markdown);
         const lines = safeText.split('\n');
@@ -2310,19 +2314,16 @@
         };
 
         const renderInline = (str) => {
-          // 過濾純圖片 markdown 避免破圖雜訊，改以柔和提示呈現或保留 alt
           str = str.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt) => {
             const cleanAlt = alt.trim();
             return cleanAlt ? `<span class="text-xs text-mut italic">[圖片：${cleanAlt}]</span>` : '';
           });
-          // 超連結 (受防誤觸鎖定保護)
           str = str.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => {
             const decodedHref = href.replace(/&amp;/g, '&');
             const isSafeProto = /^https?:\/\//i.test(decodedHref) || decodedHref.startsWith('/');
             const finalHref = isSafeProto ? (baseUrl ? resolveRelativeUrl(decodedHref, baseUrl) : decodedHref) : '#';
             return `<a href="${escapeHtml(finalHref)}" target="_blank" rel="noopener noreferrer">${label}</a>`;
           });
-          // 粗斜體 / 粗體 / 斜體 / 行內程式碼
           str = str.replace(/`([^`]+)`/g, '<code>$1</code>');
           str = str.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
           str = str.replace(/__([^_]+)__/g, '<strong>$1</strong>');
@@ -2355,14 +2356,12 @@
             continue;
           }
 
-          // 分隔線
           if (/^([-*_]){3,}$/.test(trimmed)) {
             closeLists();
             html += '<hr />';
             continue;
           }
 
-          // 標題
           const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/);
           if (headingMatch) {
             closeLists();
@@ -2371,14 +2370,12 @@
             continue;
           }
 
-          // 引用
           if (trimmed.startsWith('&gt;')) {
             closeLists();
             html += `<blockquote>${renderInline(trimmed.replace(/^&gt;\s?/, ''))}</blockquote>`;
             continue;
           }
 
-          // 無序清單
           const ulMatch = trimmed.match(/^[-*+]\s+(.+)$/);
           if (ulMatch) {
             if (inOl) { html += '</ol>'; inOl = false; }
@@ -2387,7 +2384,6 @@
             continue;
           }
 
-          // 有序清單
           const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
           if (olMatch) {
             if (inUl) { html += '</ul>'; inUl = false; }
@@ -2396,7 +2392,6 @@
             continue;
           }
 
-          // 一般段落
           closeLists();
           html += `<p>${renderInline(trimmed)}</p>`;
         }
@@ -2453,10 +2448,8 @@
 
           renderCurrentArticle();
 
-          // 儲存最後閱讀網址
           await appStorage.setItem(STORAGE_KEYS.LAST_URL, normalizedUrl);
 
-          // 尋找歷史或書架中的既有進度
           const savedScroll = options.restoreScrollPercent !== undefined
             ? options.restoreScrollPercent
             : findSavedScrollPercent(normalizedUrl);
@@ -2464,12 +2457,15 @@
           await recordHistoryEntry(normalizedUrl, fallbackTitle, savedScroll || 0);
           addDailyWords(state.currentArticle.cleanText.length);
 
-          // 若開啟雲端自動同步且已登入
-          if (state.pbConfig.autoSync && isPbLoggedIn()) {
-            pushToPocketBase(normalizedUrl, fallbackTitle, state.currentArticle.cleanText.slice(0, 260));
+          if (state.sbConfig.autoSync && isSbLoggedIn()) {
+            pushToSupabase({
+              url: normalizedUrl,
+              title: fallbackTitle,
+              content: state.currentArticle.cleanText.slice(0, 260),
+              meta: { sourceType: 'url' }
+            });
           }
 
-          // 捲動位置：若明確指定接續進度則平滑捲回，否則捲至頁首
           requestAnimationFrame(() => {
             if (savedScroll && savedScroll > 2 && !options.scrollToTop) {
               scrollToPercent(savedScroll);
@@ -2522,8 +2518,13 @@
         renderCurrentArticle();
         addDailyWords(state.currentArticle.cleanText.length);
 
-        if (state.pbConfig.autoSync && isPbLoggedIn()) {
-          pushToPocketBase('paste://local', title, state.currentArticle.cleanText.slice(0, 260));
+        if (state.sbConfig.autoSync && isSbLoggedIn()) {
+          pushToSupabase({
+            url: null,
+            title,
+            content: raw.slice(0, 100000),
+            meta: { sourceType: 'paste' }
+          });
         }
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2590,7 +2591,6 @@
         else hintParts.push('可在「章節設定」手動指定下一節網址');
         $('chapterHintLine').textContent = hintParts.join('・') + '・鍵盤 ← / → 可快速換章';
 
-        // 更新彈窗中偵測到的連結清單
         const listEl = $('detectedLinksList');
         const links = state.currentArticle.detectedLinks || [];
         if (links.length === 0) {
@@ -2739,7 +2739,6 @@
       }
 
       function renderHistoryAndWelcomeTags() {
-        // 彈窗歷史列表
         const listEl = $('historyList');
         if (state.history.length === 0) {
           listEl.innerHTML = '<div class="text-xs text-mut text-center py-6">尚無閱讀歷史紀錄</div>';
@@ -2775,7 +2774,6 @@
           });
         }
 
-        // 歡迎頁最近快捷標籤 (最多顯示 6 筆)
         const wrap = $('welcomeHistoryWrap');
         const tags = $('welcomeHistoryTags');
         if (state.history.length === 0) {
@@ -2799,7 +2797,6 @@
       }
 
       function renderBookshelfAndBookmarks() {
-        // 書架清單
         $('bookshelfCountBadge').textContent = `${state.bookshelf.length} 筆`;
         const shelfEl = $('bookshelfList');
         if (state.bookshelf.length === 0) {
@@ -2837,7 +2834,6 @@
           });
         }
 
-        // 段落書籤筆記
         const bmEl = $('bookmarkNotesList');
         if (state.bookmarks.length === 0) {
           bmEl.innerHTML = '<div class="text-xs text-mut text-center py-5 surface-elevated rounded-2xl">尚無段落書籤筆記，閱讀時可點擊「記書籤」保存精采位置</div>';
@@ -2879,209 +2875,295 @@
       }
 
       /* ======================================================================
-         10. PocketBase 雲端紀錄與嚴格 24 小時帳戶同步
+         10. Supabase 雲端紀錄與嚴格 24 小時帳戶同步
          ====================================================================== */
-      function normalizePbUrl(u) {
-        return String(u || DEFAULT_PB_URL).trim().replace(/\/+$/, '');
+      function normalizeSbUrl(u) {
+        return String(u || DEFAULT_SB_URL)
+          .trim()
+          .replace(/\/rest\/v1\/?$/i, '')
+          .replace(/\/+$/, '');
       }
 
-      function isPbLoggedIn() {
-        if (!state.pbAuth || !state.pbAuth.token || !state.pbAuth.expiresAt) return false;
-        if (Date.now() >= state.pbAuth.expiresAt) {
-          pbForceExpireLogout();
+      function initSupabaseClient() {
+        if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+          state.sbClient = null;
+          return null;
+        }
+        const url = normalizeSbUrl(state.sbConfig.url);
+        const key = String(state.sbConfig.key || '').trim();
+        if (!url || !key) {
+          state.sbClient = null;
+          return null;
+        }
+        state.sbClient = window.supabase.createClient(url, key, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: false
+          }
+        });
+        return state.sbClient;
+      }
+
+      function isSbLoggedIn() {
+        if (!state.sbClient || !state.sbSession || !state.sbSession.user) return false;
+        if (state.sbExpiresAt && Date.now() >= state.sbExpiresAt) {
+          sbForceExpireLogout();
           return false;
         }
         return true;
       }
 
-      async function pbForceExpireLogout() {
-        if (!state.pbAuth) return;
-        state.pbAuth = null;
-        state.pbRecords = [];
-        await appStorage.removeItem(STORAGE_KEYS.PB_AUTH);
-        updatePbUI();
+      async function sbForceExpireLogout() {
+        if (!state.sbSession) return;
+        try {
+          if (state.sbClient) await state.sbClient.auth.signOut();
+        } catch (err) {
+          console.warn('[Supabase] signOut on expire:', err);
+        }
+        state.sbSession = null;
+        state.sbExpiresAt = 0;
+        state.sbRecords = [];
+        await appStorage.removeItem(STORAGE_KEYS.SB_EXPIRES);
+        updateSbUI();
         showToast('雲端登入已滿 24 小時效期，已自動登出以確保安全', 'warn');
       }
 
-      function updatePbUI() {
-        $('pbUrlInput').value = state.pbConfig.url || DEFAULT_PB_URL;
-        $('pbAutoSyncToggle').checked = Boolean(state.pbConfig.autoSync);
+      function updateSbUI() {
+        $('sbUrlInput').value = state.sbConfig.url || DEFAULT_SB_URL;
+        $('sbKeyInput').value = state.sbConfig.key || '';
+        $('sbAutoSyncToggle').checked = Boolean(state.sbConfig.autoSync);
 
-        if (isPbLoggedIn()) {
-          const remainHours = Math.max(0, (state.pbAuth.expiresAt - Date.now()) / 3600000);
-          const email = state.pbAuth.record?.email || state.pbAuth.record?.username || '已登入帳戶';
-          $('pbStatusBadge').textContent = `剩餘 ${remainHours.toFixed(1)}h`;
-          $('pbStatusBadge').classList.add('active-pill');
-          $('pbLoggedInPanel').classList.remove('hidden');
-          $('pbUserEmailDisplay').textContent = email;
-          $('pbExpiryDisplay').textContent = `24 小時登入效期：剩餘 ${remainHours.toFixed(1)} 小時（到期自動登出）`;
-          $('pbAuthFormDetails').open = false;
-          $('pbAuthFormSummary').textContent = '切換帳戶或建立其他帳戶';
+        if (isSbLoggedIn()) {
+          const remainMs = Math.max(0, (state.sbExpiresAt || Date.now()) - Date.now());
+          const remainHours = remainMs / 3600000;
+          const email = state.sbSession.user?.email || state.sbSession.user?.id || '已登入帳戶';
+          $('sbStatusBadge').textContent = `剩餘 ${remainHours.toFixed(1)}h`;
+          $('sbStatusBadge').classList.add('active-pill');
+          $('sbLoggedInPanel').classList.remove('hidden');
+          $('sbUserEmailDisplay').textContent = email;
+          $('sbExpiryDisplay').textContent = `24 小時登入效期：剩餘 ${remainHours.toFixed(1)} 小時（到期自動登出）`;
+          $('sbAuthFormDetails').open = false;
+          $('sbAuthFormSummary').textContent = '切換帳戶或建立其他帳戶';
         } else {
-          $('pbStatusBadge').textContent = '未登入';
-          $('pbStatusBadge').classList.remove('active-pill');
-          $('pbLoggedInPanel').classList.add('hidden');
-          $('pbAuthFormDetails').open = true;
-          $('pbAuthFormSummary').textContent = '登入或建立雲端帳戶';
+          $('sbStatusBadge').textContent = state.sbClient ? '未登入' : '未設定';
+          $('sbStatusBadge').classList.remove('active-pill');
+          $('sbLoggedInPanel').classList.add('hidden');
+          $('sbAuthFormDetails').open = true;
+          $('sbAuthFormSummary').textContent = '登入或建立雲端帳戶';
         }
-        renderPbRecords();
+        renderSbRecords();
       }
 
-      function renderPbRecords() {
-        const listEl = $('pbRecordsList');
-        $('pbRecordsCount').textContent = `${state.pbRecords.length} 筆`;
-        if (!isPbLoggedIn()) {
+      function renderSbRecords() {
+        const listEl = $('sbRecordsList');
+        $('sbRecordsCount').textContent = `${state.sbRecords.length} 筆`;
+        if (!isSbLoggedIn()) {
           listEl.innerHTML = '<div class="text-xs text-mut text-center py-4">登入後即可檢視並一鍵載入雲端閱讀紀錄</div>';
           return;
         }
-        if (state.pbRecords.length === 0) {
+        if (state.sbRecords.length === 0) {
           listEl.innerHTML = '<div class="text-xs text-mut text-center py-4">目前雲端尚無閱讀紀錄</div>';
           return;
         }
-        listEl.innerHTML = state.pbRecords.map((rec, idx) => `
-          <div class="surface-card rounded-2xl p-3 flex items-center justify-between gap-2">
-            <button type="button" class="pb-open-btn text-left min-w-0 flex-1" data-idx="${idx}">
-              <div class="text-xs font-bold truncate">${escapeHtml(rec.title || rec.url || '無標題紀錄')}</div>
-              <div class="text-[11px] text-mut truncate mt-0.5">${escapeHtml(rec.url || '')}</div>
-              ${rec.content_snippet ? `<div class="text-[10px] text-sec truncate mt-0.5">${escapeHtml(rec.content_snippet)}</div>` : ''}
-            </button>
-            <i class="fa-solid fa-cloud-arrow-down text-acc text-xs shrink-0"></i>
-          </div>
-        `).join('');
+        listEl.innerHTML = state.sbRecords.map((rec, idx) => {
+          const textBody = rec.content || rec.meta?.content || '';
+          const preview = rec.url ? rec.url : (textBody ? textBody.slice(0, 80) : '');
+          const timeStr = rec.created_at ? formatTimeAgo(new Date(rec.created_at).getTime()) : '';
+          return `
+            <div class="surface-card rounded-2xl p-3 flex items-center justify-between gap-2">
+              <button type="button" class="sb-open-btn text-left min-w-0 flex-1" data-idx="${idx}">
+                <div class="text-xs font-bold truncate">${escapeHtml(rec.title || rec.url || '無標題紀錄')}</div>
+                ${preview ? `<div class="text-[11px] text-mut truncate mt-0.5">${escapeHtml(preview)}</div>` : ''}
+                ${timeStr ? `<div class="text-[10px] text-sec mt-0.5"><i class="fa-regular fa-clock mr-1"></i>${escapeHtml(timeStr)}</div>` : ''}
+              </button>
+              <button type="button" class="sb-del-btn soft-btn rounded-xl w-8 h-8 flex items-center justify-center shrink-0" data-id="${escapeHtml(rec.id)}" style="color: var(--danger);" title="刪除此雲端紀錄">
+                <i class="fa-regular fa-trash-can text-xs"></i>
+              </button>
+            </div>
+          `;
+        }).join('');
 
-        listEl.querySelectorAll('.pb-open-btn').forEach((btn) => {
+        listEl.querySelectorAll('.sb-open-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const rec = state.pbRecords[Number(btn.dataset.idx)];
-            if (rec && rec.url && rec.url.startsWith('http')) {
+            const rec = state.sbRecords[Number(btn.dataset.idx)];
+            const textBody = rec?.content || rec?.meta?.content || '';
+            if (rec && rec.url && /^https?:\/\//i.test(rec.url)) {
               loadArticleFromUrl(rec.url);
-            } else if (rec && rec.content_snippet) {
-              loadPastedArticle(rec.title, rec.content_snippet);
+            } else if (rec && textBody) {
+              loadPastedArticle(rec.title, textBody);
             }
+          });
+        });
+
+        listEl.querySelectorAll('.sb-del-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            await deleteSbHistoryRecord(btn.dataset.id);
           });
         });
       }
 
-      async function pbLogin(email, password) {
-        const base = normalizePbUrl(state.pbConfig.url);
+      async function sbLogin(email, password) {
+        if (!state.sbClient) {
+          showToast('請先填入有效的 Supabase URL 與 Publishable Key', 'warn');
+          return;
+        }
         if (!email || !password) {
           showToast('請輸入電子郵件與密碼', 'warn');
           return;
         }
         try {
-          const res = await fetch(`${base}/api/collections/users/auth-with-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identity: email, password })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.message || '帳號或密碼錯誤');
+          const { data, error } = await state.sbClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
 
-          const now = Date.now();
-          state.pbAuth = {
-            token: data.token,
-            record: data.record,
-            loginAt: now,
-            expiresAt: now + PB_SESSION_DURATION_MS
-          };
-          await appStorage.setJSON(STORAGE_KEYS.PB_AUTH, state.pbAuth);
-          $('pbPasswordInput').value = '';
-          updatePbUI();
-          showToast('雲端登入成功（有效期限 24 小時）', 'success');
-          await fetchPbHistoryRecords();
+          state.sbSession = data.session;
+          state.sbExpiresAt = Date.now() + SB_SESSION_DURATION_MS;
+          await appStorage.setItem(STORAGE_KEYS.SB_EXPIRES, String(state.sbExpiresAt));
+          $('sbPasswordInput').value = '';
+          updateSbUI();
+          showToast('Supabase 雲端登入成功（有效期限 24 小時）', 'success');
+          await fetchSbHistoryRecords();
         } catch (err) {
-          showToast(`登入失敗：${err.message}`, 'error');
+          const msg = /email not confirmed/i.test(err.message || '')
+            ? '此信箱尚未驗證，請收信點擊連結，或到 Supabase 後台關閉 Confirm email'
+            : (err.message || '帳號或密碼錯誤');
+          showToast(`登入失敗：${msg}`, 'error');
         }
       }
 
-      async function pbRegister(email, password) {
-        const base = normalizePbUrl(state.pbConfig.url);
-        if (!email || password.length < 8) {
-          showToast('請輸入有效 Email，且密碼至少 8 個字元', 'warn');
+      async function sbRegister(email, password) {
+        if (!state.sbClient) {
+          showToast('請先填入有效的 Supabase URL 與 Publishable Key', 'warn');
+          return;
+        }
+        if (!email || password.length < 6) {
+          showToast('請輸入有效 Email，且密碼至少 6 個字元', 'warn');
           return;
         }
         try {
-          const res = await fetch(`${base}/api/collections/users/records`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password, passwordConfirm: password })
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.message || '註冊失敗');
-          showToast('帳戶建立成功，正在自動登入...', 'success');
-          await pbLogin(email, password);
+          const { data, error } = await state.sbClient.auth.signUp({ email, password });
+          if (error) throw error;
+
+          if (data.session) {
+            state.sbSession = data.session;
+            state.sbExpiresAt = Date.now() + SB_SESSION_DURATION_MS;
+            await appStorage.setItem(STORAGE_KEYS.SB_EXPIRES, String(state.sbExpiresAt));
+            $('sbPasswordInput').value = '';
+            updateSbUI();
+            showToast('帳戶建立成功並已自動登入（24 小時效期）', 'success');
+            await fetchSbHistoryRecords();
+          } else {
+            showToast('帳戶建立成功！請至信箱點擊驗證連結後再登入', 'info');
+          }
         } catch (err) {
           showToast(`建立帳戶失敗：${err.message}`, 'error');
         }
       }
 
-      async function pbAuthRefresh() {
-        if (!state.pbAuth || !state.pbAuth.token) return;
-        if (Date.now() >= state.pbAuth.expiresAt) {
-          await pbForceExpireLogout();
+      async function sbRestoreSession() {
+        if (!state.sbClient) {
+          updateSbUI();
           return;
         }
-        const base = normalizePbUrl(state.pbConfig.url);
         try {
-          const res = await fetch(`${base}/api/collections/users/auth-refresh`, {
-            method: 'POST',
-            headers: { 'Authorization': state.pbAuth.token }
-          });
-          if (!res.ok) throw new Error('會話已失效');
-          const data = await res.json();
-          // 嚴格保留原本登入起算的 24 小時 expiresAt，不無限延長
-          state.pbAuth.token = data.token;
-          state.pbAuth.record = data.record;
-          await appStorage.setJSON(STORAGE_KEYS.PB_AUTH, state.pbAuth);
-          updatePbUI();
-          await fetchPbHistoryRecords();
-        } catch (err) {
-          console.warn('[PB] auth-refresh warning:', err);
-          updatePbUI();
-        }
-      }
+          const { data, error } = await state.sbClient.auth.getSession();
+          if (error) throw error;
 
-      async function fetchPbHistoryRecords() {
-        if (!isPbLoggedIn()) return;
-        const base = normalizePbUrl(state.pbConfig.url);
-        try {
-          const ownerId = state.pbAuth.record?.id || '';
-          const filter = encodeURIComponent(`input_type='history'${ownerId ? ` && owner='${ownerId}'` : ''}`);
-          const res = await fetch(`${base}/api/collections/web_inputs/records?sort=-created&perPage=30&filter=${filter}`, {
-            headers: { 'Authorization': state.pbAuth.token }
-          });
-          if (!res.ok) throw new Error('無法取得雲端紀錄');
-          const data = await res.json();
-          state.pbRecords = (data.items || []).filter((item) => item.input_type === 'history');
-          renderPbRecords();
-        } catch (err) {
-          console.warn('[PB] fetch records error:', err);
-        }
-      }
-
-      async function pushToPocketBase(url, title, snippet) {
-        if (!isPbLoggedIn()) return;
-        const base = normalizePbUrl(state.pbConfig.url);
-        try {
-          const payload = {
-            owner: state.pbAuth.record?.id || '',
-            url: url || '',
-            title: title || '',
-            input_type: 'history',
-            content_snippet: snippet || ''
-          };
-          const res = await fetch(`${base}/api/collections/web_inputs/records`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'Authorization': state.pbAuth.token
-            },
-            body: JSON.stringify(payload)
-          });
-          if (res.ok) {
-            await fetchPbHistoryRecords();
+          if (data?.session) {
+            const savedExp = Number(await appStorage.getItem(STORAGE_KEYS.SB_EXPIRES)) || 0;
+            if (savedExp && Date.now() >= savedExp) {
+              state.sbSession = data.session;
+              await sbForceExpireLogout();
+              return;
+            }
+            state.sbSession = data.session;
+            state.sbExpiresAt = savedExp || (Date.now() + SB_SESSION_DURATION_MS);
+            if (!savedExp) {
+              await appStorage.setItem(STORAGE_KEYS.SB_EXPIRES, String(state.sbExpiresAt));
+            }
+            updateSbUI();
+            await fetchSbHistoryRecords();
+          } else {
+            state.sbSession = null;
+            updateSbUI();
           }
         } catch (err) {
-          console.warn('[PB] push record failed:', err);
+          console.warn('[Supabase] restore session warning:', err);
+          updateSbUI();
+        }
+      }
+
+      async function fetchSbHistoryRecords() {
+        if (!isSbLoggedIn()) return;
+        try {
+          const { data, error } = await state.sbClient
+            .from('web_inputs')
+            .select('*')
+            .eq('input_type', 'history')
+            .order('created_at', { ascending: false })
+            .limit(50);
+
+          if (error) throw error;
+          state.sbRecords = data || [];
+          renderSbRecords();
+        } catch (err) {
+          console.warn('[Supabase] fetch records error:', err);
+          showToast(`讀取雲端紀錄失敗：${err.message}`, 'error');
+        }
+      }
+
+      async function pushToSupabase({ url = null, title = '', content = '', meta = {} }) {
+        if (!isSbLoggedIn()) return;
+        try {
+          const baseRow = {
+            user_id: state.sbSession.user.id,
+            input_type: 'history',
+            title: String(title || url || '未命名文章').slice(0, 300),
+            url: url ? String(url) : null
+          };
+          const mergedMeta = {
+            ...(meta || {}),
+            ...(content ? { content: String(content) } : {})
+          };
+
+          let { error } = await state.sbClient
+            .from('web_inputs')
+            .insert({ ...baseRow, content: content ? String(content) : null, meta: mergedMeta });
+
+          if (error && /column .*content.* does not exist/i.test(error.message || '')) {
+            const retryRes = await state.sbClient
+              .from('web_inputs')
+              .insert({ ...baseRow, meta: mergedMeta });
+            error = retryRes.error;
+          }
+
+          if (error && /column .*meta.* does not exist/i.test(error.message || '')) {
+            const retryMinimal = await state.sbClient
+              .from('web_inputs')
+              .insert(baseRow);
+            error = retryMinimal.error;
+          }
+
+          if (error) throw error;
+          await fetchSbHistoryRecords();
+        } catch (err) {
+          console.warn('[Supabase] push record failed:', err);
+        }
+      }
+
+      async function deleteSbHistoryRecord(recordId) {
+        if (!isSbLoggedIn() || !recordId) return;
+        try {
+          const { error } = await state.sbClient
+            .from('web_inputs')
+            .delete()
+            .eq('id', recordId);
+          if (error) throw error;
+          state.sbRecords = state.sbRecords.filter((r) => r.id !== recordId);
+          renderSbRecords();
+          showToast('已刪除雲端紀錄', 'info');
+        } catch (err) {
+          showToast(`刪除失敗：${err.message}`, 'error');
         }
       }
 
@@ -3186,7 +3268,6 @@
           lastTs = now;
 
           if (!state.autoScrollPaused && now > state.autoScrollUserHoldUntil) {
-            // 速度 1~10 對應約 18px/s ~ 210px/s
             const pxPerSec = 15 + state.settings.autoScrollSpeed * 19;
             state.autoScrollAccum += (pxPerSec * dt) / 1000;
             if (state.autoScrollAccum >= 1) {
@@ -3194,7 +3275,6 @@
               state.autoScrollAccum -= delta;
               window.scrollBy(0, delta);
             }
-            // 抵達頁面底部自動暫停
             if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
               toggleAutoScrollPause(true);
               showToast('已捲動至本章底部', 'info');
@@ -3242,7 +3322,6 @@
         const select = $('ttsVoiceSelect');
         if (!voices.length) return;
 
-        // 中文語音排最前面
         const sorted = [...voices].sort((a, b) => {
           const aZh = /zh|cmn|yue/i.test(a.lang) ? 0 : 1;
           const bZh = /zh|cmn|yue/i.test(b.lang) ? 0 : 1;
@@ -3472,11 +3551,9 @@
       function startBackgroundTickers() {
         setInterval(async () => {
           if (document.hidden) return;
-          // 檢查 24 小時雲端登入效期
-          if (state.pbAuth && Date.now() >= state.pbAuth.expiresAt) {
-            await pbForceExpireLogout();
+          if (state.sbSession && state.sbExpiresAt && Date.now() >= state.sbExpiresAt) {
+            await sbForceExpireLogout();
           }
-          // 閱讀時累計今日閱讀秒數與護眼倒數
           const isReading = !$('readerSection').classList.contains('hidden');
           if (isReading) {
             const today = getTodayKey();
@@ -3577,7 +3654,6 @@
          18. 事件監聽綁定
          ====================================================================== */
       function bindAllEvents() {
-        // 品牌回首頁
         $('brandHomeBtn').addEventListener('click', () => {
           stopAutoScroll();
           $('readerSection').classList.add('hidden');
@@ -3585,11 +3661,10 @@
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
 
-        // 彈窗開關
         $('openLibraryBtn').addEventListener('click', () => {
           renderHistoryAndWelcomeTags();
           renderBookshelfAndBookmarks();
-          updatePbUI();
+          updateSbUI();
           openModal('libraryModal');
         });
         $('openSettingsBtn').addEventListener('click', () => openModal('settingsModal'));
@@ -3618,7 +3693,6 @@
           });
         });
 
-        // 分頁切換
         const switchTab = (prefix, tabName) => {
           document.querySelectorAll(`.${prefix}-tab-btn`).forEach((b) => {
             b.classList.toggle('active-pill', b.dataset.tab === tabName);
@@ -3634,7 +3708,6 @@
           btn.addEventListener('click', () => switchTab('set', btn.dataset.tab));
         });
 
-        // 網址載入表單與範例連結
         $('quickUrlForm').addEventListener('submit', (e) => {
           e.preventDefault();
           loadArticleFromUrl($('quickUrlInput').value);
@@ -3659,10 +3732,8 @@
           loadPastedArticle($('pasteTitleInput').value, $('pasteContentInput').value);
         });
 
-        // 上次閱讀提示列
         $('dismissLastReadBtn').addEventListener('click', () => $('lastReadBanner').classList.add('hidden'));
 
-        // 防誤觸鎖定 (頂部與手機底欄)
         const toggleTouchSafe = () => {
           state.settings.touchSafeLock = !state.settings.touchSafeLock;
           applyTouchSafeUI();
@@ -3672,7 +3743,6 @@
         $('topTouchLockBtn').addEventListener('click', toggleTouchSafe);
         $('mobTouchLockBtn').addEventListener('click', toggleTouchSafe);
 
-        // 收藏與書籤筆記
         $('favoriteBtn').addEventListener('click', toggleCurrentFavorite);
         const openBookmarkPrompt = () => {
           if (!state.currentArticle.rawMarkdown) {
@@ -3704,7 +3774,6 @@
           showToast('段落書籤筆記已儲存', 'success');
         });
 
-        // 清空歷史紀錄
         $('clearAllHistoryBtn').addEventListener('click', async () => {
           if (state.history.length === 0) return;
           const ok = await showConfirm('清空閱讀歷史', '確定要清除全部閱讀歷史紀錄嗎？此動作無法復原。');
@@ -3715,7 +3784,6 @@
           showToast('已清空所有閱讀歷史', 'info');
         });
 
-        // 章節切換與手動設定下一節
         $('prevChapterBtn').addEventListener('click', () => navigateChapter('prev'));
         $('nextChapterBtn').addEventListener('click', () => navigateChapter('next'));
         $('mobPrevBtn').addEventListener('click', () => navigateChapter('prev'));
@@ -3727,7 +3795,6 @@
           showToast(u ? '已儲存手動下一節網址' : '已清除手動設定，改回自動偵測', 'success');
         });
 
-        // 沉浸模式與內文點擊區域互動 (點擊中央切換沉浸 / 左右點擊翻屏)
         $('toggleImmersiveBtn').addEventListener('click', () => setImmersiveMode(!state.immersive));
         $('exitImmersiveBtn').addEventListener('click', () => setImmersiveMode(false));
         $('articleContent').addEventListener('click', (e) => {
@@ -3751,7 +3818,6 @@
           }
         });
 
-        // 頂欄快捷 A- / A+
         $('quickFontDecBtn').addEventListener('click', () => {
           state.settings.fontSize = Math.max(12, state.settings.fontSize - 1);
           applyAllVisualSettings();
@@ -3763,7 +3829,6 @@
           saveSettings();
         });
 
-        // 護眼濾鏡、調光、聚焦尺控制
         $('blueLightSlider').addEventListener('input', (e) => {
           state.settings.blueLight = Number(e.target.value);
           applyAllVisualSettings();
@@ -3787,7 +3852,6 @@
         });
         $('focusHeightSlider').addEventListener('change', saveSettings);
 
-        // 20-20-20 護眼間隔與休息彈窗
         document.querySelectorAll('.eye-interval-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.settings.eyeIntervalMin = Number(btn.dataset.min);
@@ -3814,7 +3878,6 @@
           resetEyeTimer();
         });
 
-        // 排版控制
         $('fontSizeSlider').addEventListener('input', (e) => {
           state.settings.fontSize = Number(e.target.value);
           applyAllVisualSettings();
@@ -3872,7 +3935,6 @@
           saveSettings();
         });
 
-        // 章節內搜尋
         $('toggleSearchBtn').addEventListener('click', () => {
           const bar = $('searchBarContainer');
           const willShow = bar.classList.contains('hidden');
@@ -3892,7 +3954,6 @@
         $('searchPrevBtn').addEventListener('click', () => jumpToSearchMark(state.searchIdx - 1));
         $('searchNextBtn').addEventListener('click', () => jumpToSearchMark(state.searchIdx + 1));
 
-        // 自動捲動控制
         const handleToggleAutoScroll = () => {
           if (state.autoScrollActive) stopAutoScroll();
           else startAutoScroll();
@@ -3920,7 +3981,6 @@
         });
         $('autoScrollSpeedSlider').addEventListener('change', saveSettings);
 
-        // 語音朗讀 (TTS) 控制
         $('mobTtsBtn').addEventListener('click', () => {
           if (state.ttsActive) toggleTtsPause();
           else startTts(0);
@@ -3986,7 +4046,6 @@
           });
         });
 
-        // 雜訊過濾器與進階操作
         $('resetNoiseFilterBtn').addEventListener('click', () => {
           $('noiseFilterTextarea').value = DEFAULT_NOISE_RULES;
           showToast('已填入預設雜訊規則，請點擊套用', 'info');
@@ -4014,7 +4073,6 @@
           }
         });
 
-        // 工具箱按鈕
         $('toolCopyTextBtn').addEventListener('click', () => { copyCleanArticleText(); closeModal('toolsModal'); });
         $('toolExportTxtBtn').addEventListener('click', () => { exportCurrentArticle('txt'); closeModal('toolsModal'); });
         $('toolExportMdBtn').addEventListener('click', () => { exportCurrentArticle('md'); closeModal('toolsModal'); });
@@ -4022,38 +4080,43 @@
         $('toolAutoScrollBtn').addEventListener('click', () => { closeModal('toolsModal'); handleToggleAutoScroll(); });
         $('toolTtsBtn').addEventListener('click', () => { closeModal('toolsModal'); startTts(0); });
 
-        // PocketBase 雲端事件
-        $('pbSaveUrlBtn').addEventListener('click', async () => {
-          state.pbConfig.url = normalizePbUrl($('pbUrlInput').value);
-          await appStorage.setJSON(STORAGE_KEYS.PB_CONFIG, state.pbConfig);
-          showToast('PocketBase 伺服器網址已更新', 'success');
+        // Supabase 雲端事件
+        $('sbSaveConfigBtn').addEventListener('click', async () => {
+          state.sbConfig.url = normalizeSbUrl($('sbUrlInput').value);
+          state.sbConfig.key = $('sbKeyInput').value.trim();
+          await appStorage.setJSON(STORAGE_KEYS.SB_CONFIG, state.sbConfig);
+          initSupabaseClient();
+          await sbRestoreSession();
+          showToast('Supabase 專案連線設定已儲存', 'success');
         });
-        $('pbAutoSyncToggle').addEventListener('change', async (e) => {
-          state.pbConfig.autoSync = e.target.checked;
-          await appStorage.setJSON(STORAGE_KEYS.PB_CONFIG, state.pbConfig);
+        $('sbAutoSyncToggle').addEventListener('change', async (e) => {
+          state.sbConfig.autoSync = e.target.checked;
+          await appStorage.setJSON(STORAGE_KEYS.SB_CONFIG, state.sbConfig);
         });
-        $('pbLoginBtn').addEventListener('click', () => {
-          pbLogin($('pbEmailInput').value.trim(), $('pbPasswordInput').value);
+        $('sbLoginBtn').addEventListener('click', () => {
+          sbLogin($('sbEmailInput').value.trim(), $('sbPasswordInput').value);
         });
-        $('pbRegisterBtn').addEventListener('click', () => {
-          pbRegister($('pbEmailInput').value.trim(), $('pbPasswordInput').value);
+        $('sbRegisterBtn').addEventListener('click', () => {
+          sbRegister($('sbEmailInput').value.trim(), $('sbPasswordInput').value);
         });
-        $('pbLogoutBtn').addEventListener('click', async () => {
-          state.pbAuth = null;
-          state.pbRecords = [];
-          await appStorage.removeItem(STORAGE_KEYS.PB_AUTH);
-          updatePbUI();
+        $('sbLogoutBtn').addEventListener('click', async () => {
+          try {
+            if (state.sbClient) await state.sbClient.auth.signOut();
+          } catch {}
+          state.sbSession = null;
+          state.sbExpiresAt = 0;
+          state.sbRecords = [];
+          await appStorage.removeItem(STORAGE_KEYS.SB_EXPIRES);
+          updateSbUI();
           showToast('已登出雲端帳戶', 'info');
         });
-        $('pbRefreshSyncBtn').addEventListener('click', async () => {
-          await fetchPbHistoryRecords();
+        $('sbRefreshSyncBtn').addEventListener('click', async () => {
+          await fetchSbHistoryRecords();
           showToast('已完成雲端紀錄同步', 'success');
         });
 
-        // 捲動進度監聽
         window.addEventListener('scroll', scheduleScrollProgressSave, { passive: true });
 
-        // 桌面鍵盤快捷鍵
         window.addEventListener('keydown', (e) => {
           const tag = (e.target.tagName || '').toLowerCase();
           if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
@@ -4084,7 +4147,6 @@
       async function initApp() {
         renderThemeGrids();
 
-        // 還原持久化設定與資料
         const savedSettings = await appStorage.getJSON(STORAGE_KEYS.SETTINGS, null);
         if (savedSettings) {
           state.settings = { ...DEFAULT_SETTINGS, ...savedSettings };
@@ -4098,42 +4160,38 @@
           state.stats = savedStats;
         }
 
-        // PocketBase 設定相容與舊網址自動更新
-        const savedPbConfig = await appStorage.getJSON(STORAGE_KEYS.PB_CONFIG, null);
-        if (savedPbConfig) {
-          let pbUrl = savedPbConfig.url || DEFAULT_PB_URL;
-          // 若舊設定為空或已過期的舊預設網址，自動升級為最新預設網址
-          if (!pbUrl || pbUrl.includes('old-default') || pbUrl === 'http://127.0.0.1:8090') {
-            pbUrl = DEFAULT_PB_URL;
-          }
-          state.pbConfig = { url: pbUrl, autoSync: savedPbConfig.autoSync !== false };
+        // 還原 Supabase 連線設定（若未存過則套用預填的專案 URL 與 Key）
+        const savedSbConfig = await appStorage.getJSON(STORAGE_KEYS.SB_CONFIG, null);
+        if (savedSbConfig) {
+          state.sbConfig = {
+            url: normalizeSbUrl(savedSbConfig.url || DEFAULT_SB_URL),
+            key: (savedSbConfig.key || DEFAULT_SB_KEY).trim(),
+            autoSync: savedSbConfig.autoSync !== false
+          };
         }
-        state.pbAuth = await appStorage.getJSON(STORAGE_KEYS.PB_AUTH, null);
 
         applyAllVisualSettings();
         resetEyeTimer();
         updateDailyStatsUI();
         renderHistoryAndWelcomeTags();
         renderBookshelfAndBookmarks();
-        updatePbUI();
+
+        initSupabaseClient();
+        updateSbUI();
 
         initFocusRulerDrag();
         registerUserScrollYield();
         bindAllEvents();
         startBackgroundTickers();
 
-        // 語音清單載入
         if ('speechSynthesis' in window) {
           populateTtsVoices();
           window.speechSynthesis.onvoiceschanged = populateTtsVoices;
         }
 
-        // 若有 PocketBase 登入態，檢查 24 小時效期並嘗試 auth-refresh
-        if (state.pbAuth) {
-          pbAuthRefresh();
-        }
+        // 還原 Supabase 登入態並檢查 24 小時效期
+        await sbRestoreSession();
 
-        // 檢查上次閱讀網址與自動續讀
         const lastUrl = await appStorage.getItem(STORAGE_KEYS.LAST_URL);
         if (lastUrl && typeof lastUrl === 'string' && lastUrl.startsWith('http')) {
           const histMatch = state.history.find((h) => h.url === lastUrl);
