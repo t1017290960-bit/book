@@ -2,7 +2,7 @@
 <html lang="zh-Hant" data-theme="sage">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>純淨閱讀器 — 護眼全能連載版</title>
 
   <!-- Tailwind CSS CDN -->
@@ -450,6 +450,28 @@
       transform: translateY(110%);
       opacity: 0;
       pointer-events: none;
+    }
+
+    #mobileBottomBar {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    #mobileBottomBar button {
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #autoScrollCapsule {
+      bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+    #ttsCapsule {
+      bottom: calc(8.25rem + env(safe-area-inset-bottom));
+    }
+    @media (min-width: 640px) {
+      #autoScrollCapsule {
+        bottom: 1.5rem;
+      }
+      #ttsCapsule {
+        bottom: 5rem;
+      }
     }
     body.immersive-mode #searchBarContainer {
       display: none !important;
@@ -3485,7 +3507,7 @@
             if (state.autoScrollAccum >= 1) {
               const delta = Math.floor(state.autoScrollAccum);
               state.autoScrollAccum -= delta;
-              window.scrollBy(0, delta);
+              window.scrollBy({ top: delta, left: 0, behavior: 'instant' });
             }
             if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
               toggleAutoScrollPause(true);
@@ -3598,7 +3620,10 @@
           return;
         }
 
-        window.speechSynthesis.cancel();
+        const wasSpeaking = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+        if (wasSpeaking) {
+          window.speechSynthesis.cancel();
+        }
         state.ttsChunkEls = blocks;
         state.ttsChunks = blocks.map((el) => el.innerText.trim());
         state.ttsActive = true;
@@ -3613,7 +3638,11 @@
           setupTtsSleepTimer(state.settings.ttsSleepMin);
         }
 
-        speakCurrentChunk();
+        if (wasSpeaking) {
+          setTimeout(() => speakCurrentChunk(), 60);
+        } else {
+          speakCurrentChunk();
+        }
       }
 
       function speakCurrentChunk() {
@@ -3640,6 +3669,7 @@
         $('ttsProgressText').textContent = `第 ${state.ttsCurrentIdx + 1}/${state.ttsChunks.length} 段`;
 
         const utter = new SpeechSynthesisUtterance(state.ttsChunks[state.ttsCurrentIdx]);
+        state.currentUtterance = utter;
         utter.rate = Number(state.settings.ttsRate) || 1.0;
         utter.pitch = Number(state.settings.ttsPitch) || 1.0;
         utter.lang = 'zh-TW';
@@ -3671,7 +3701,7 @@
           state.ttsPaused = false;
           $('ttsPauseIcon').className = 'fa-solid fa-pause text-xs';
           window.speechSynthesis.cancel();
-          speakCurrentChunk();
+          setTimeout(() => speakCurrentChunk(), 60);
         } else {
           state.ttsPaused = true;
           $('ttsPauseIcon').className = 'fa-solid fa-play text-xs';
@@ -4212,7 +4242,7 @@
           state.ttsCurrentIdx = Math.max(0, state.ttsCurrentIdx - 1);
           state.ttsPaused = false;
           $('ttsPauseIcon').className = 'fa-solid fa-pause text-xs';
-          speakCurrentChunk();
+          setTimeout(() => speakCurrentChunk(), 60);
         });
         $('ttsNextChunkBtn').addEventListener('click', () => {
           if (!state.ttsActive) return;
@@ -4220,7 +4250,7 @@
           state.ttsCurrentIdx = Math.min(state.ttsChunks.length - 1, state.ttsCurrentIdx + 1);
           state.ttsPaused = false;
           $('ttsPauseIcon').className = 'fa-solid fa-pause text-xs';
-          speakCurrentChunk();
+          setTimeout(() => speakCurrentChunk(), 60);
         });
         $('ttsRateCycleBtn').addEventListener('click', () => {
           const steps = [0.8, 1.0, 1.2, 1.5, 1.8];
@@ -4230,7 +4260,7 @@
           saveSettings();
           if (state.ttsActive && !state.ttsPaused) {
             window.speechSynthesis.cancel();
-            speakCurrentChunk();
+            setTimeout(() => speakCurrentChunk(), 60);
           }
         });
         $('ttsVoiceSelect').addEventListener('change', (e) => {
