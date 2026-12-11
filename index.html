@@ -4,11 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
   <title>純淨閱讀器 — 護眼全能連載版</title>
+  <meta name="referrer" content="no-referrer" />
+  <!-- CSP：只准鎖定版本 CDN；connect 只准 r.jina.ai 與 Supabase 專案網域。
+       註：Tailwind Play CDN 會即時產生樣式，故 style-src 需 unsafe-inline；
+       本檔為單一 HTML 內嵌程式，script-src 亦需 unsafe-inline（外部 script 仍只限下方鎖定 CDN）。 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://r.jina.ai https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'; frame-src 'none'; worker-src 'none'" />
 
   <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <!-- Supabase JS v2 CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
   <!-- Font Awesome 6 CDN -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <!-- OpenCC-JS 簡繁轉換 CDN -->
@@ -571,6 +576,23 @@
     .animate-soft-in {
       animation: fadeSlideUp 0.24s ease-out;
     }
+  
+    /* ===== v3 手機比例與工具列自動隱藏 ===== */
+    #topHeader,#mobileBottomBar{transition:transform .28s ease,opacity .28s ease}
+    body.bars-hidden #topHeader{transform:translateY(-110%);opacity:0;pointer-events:none}
+    body.bars-hidden #mobileBottomBar{transform:translateY(120%);opacity:0;pointer-events:none}
+    .shelf-prog{height:5px;border-radius:99px;background:var(--bg-pill);overflow:hidden;margin-top:6px}
+    .shelf-prog>i{display:block;height:100%;background:var(--accent);border-radius:99px}
+    #selectionNoteBtn{position:fixed;z-index:70;left:50%;transform:translateX(-50%);bottom:84px;box-shadow:var(--shadow-soft)}
+    @media (max-width:480px){
+      body{font-size:15px}
+      #mainViewport{padding-left:14px!important;padding-right:14px!important;padding-top:10px!important}
+      .article-body{font-size:var(--reader-font-size,18px);line-height:var(--reader-line-height,1.8)}
+      .article-body p{padding:1px 0}
+      #topHeader .glass-bar,#topHeader>div{padding-top:6px!important;padding-bottom:6px!important}
+      #mobileBottomBar button{padding-top:4px;padding-bottom:4px;font-size:10px}
+      .surface-card.rounded-3xl{border-radius:18px}
+    }
   </style>
 </head>
 
@@ -828,6 +850,7 @@
           </button>
         </form>
 
+        <p class="text-[11px] text-mut mt-2 leading-relaxed">🔒 私隱提示：貼上嘅網址會經第三方服務 <strong>r.jina.ai</strong> 抓取正文，網址會俾該服務見到；請勿貼上含登入權杖、私人文件或內網地址嘅連結。只供個人閱讀，請尊重原站版權同條款。</p>
         <!-- 快捷模式與範例連結 -->
         <div class="mt-4 flex flex-wrap items-center gap-2">
           <span class="text-xs text-mut mr-1">快速試讀：</span>
@@ -1039,6 +1062,7 @@
   <!-- ========================================================================
        彈窗 1：讀書 / 書庫 / 書架 / 歷史紀錄 / 雲端同步 (Library Modal)
        ======================================================================== -->
+  <button id="selectionNoteBtn" type="button" class="hidden accent-btn rounded-full px-4 py-2 text-xs font-semibold">✏️ 加入筆記劃線</button>
   <div id="libraryModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
     <div class="surface-card rounded-3xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden animate-soft-in">
       <!-- 彈窗標頭 -->
@@ -1108,6 +1132,29 @@
 
           <hr class="border-sub" />
 
+          <hr class="border-sub" />
+          <details class="surface-elevated rounded-2xl p-3.5">
+            <summary class="text-xs font-semibold cursor-pointer">📁 匯入本機 TXT / MD 檔案（離線閱讀）</summary>
+            <div class="mt-2.5 space-y-2">
+              <p class="text-[11px] text-mut leading-relaxed">上限 5 MB；支援 UTF-8 / Big5 / GB18030 自動偵測。檔案只喺本機讀取，唔會上傳。EPUB 暫未支援：解壓內含 HTML 需完整清洗先安全，為免 XSS 風險今版只做 TXT/MD。</p>
+              <input id="txtFileInput" type="file" accept=".txt,.md,text/plain,text/markdown" class="text-xs w-full" />
+            </div>
+          </details>
+          <details class="surface-elevated rounded-2xl p-3.5">
+            <summary class="text-xs font-semibold cursor-pointer">📊 統計・離線快取・備份與清除</summary>
+            <div class="mt-2.5 space-y-2.5 text-xs">
+              <div id="statsExtraLine" class="text-sec leading-relaxed">統計載入中…</div>
+              <div id="cacheInfoLine" class="text-mut">離線快取：—</div>
+              <label class="flex items-center justify-between gap-3"><span>預載下一章到離線快取<br><span class="text-[11px] text-mut">預設關；開啟會背景抓取下一章，用流量</span></span><input id="preloadNextToggle" type="checkbox" class="w-5 h-5 shrink-0" /></label>
+              <div class="flex flex-wrap gap-2">
+                <button id="exportNotesBtn" type="button" class="soft-btn rounded-xl px-3 py-2 font-semibold">匯出筆記劃線</button>
+                <button id="exportBackupBtn" type="button" class="soft-btn rounded-xl px-3 py-2 font-semibold">匯出備份 JSON</button>
+                <button id="clearCacheBtn" type="button" class="soft-btn rounded-xl px-3 py-2 font-semibold">清除離線快取</button>
+                <button id="clearAllDataBtn" type="button" class="soft-btn rounded-xl px-3 py-2 font-semibold" style="color:var(--danger)">一鍵清除全部紀錄</button>
+              </div>
+              <p class="text-[11px] text-mut">清除前建議先匯出備份。備份不含 Supabase 密碼／工作階段。</p>
+            </div>
+          </details>
           <!-- 自動續讀開關 -->
           <div class="surface-elevated rounded-2xl p-3.5 flex items-center justify-between gap-3">
             <div>
@@ -1158,6 +1205,7 @@
 
         <!-- 分頁 D：Supabase 雲端紀錄與 24 小時帳戶同步 (可摺疊 details) -->
         <div id="libTab-cloud" class="lib-tab-panel hidden space-y-4">
+          <p class="text-[11px] text-mut leading-relaxed surface-elevated rounded-2xl p-3">🛡️ 安全提示：預填嘅係 Supabase <strong>publishable（anon）key</strong>，本身可公開；真正保護靠後台 Row Level Security。請喺 Supabase 後台為 <code>web_inputs</code> 開啟 RLS，並設定 SELECT/INSERT/UPDATE/DELETE policy 均為 <code>auth.uid() = user_id</code>。本 App 所有查詢亦會加 user_id 過濾，未登入唔會讀取雲端紀錄。切勿填入 service_role 密鑰。</p>
           <details id="sbCloudDetails" open class="surface-elevated rounded-2xl border border-sub overflow-hidden">
             <summary class="px-4 py-3.5 cursor-pointer select-none flex items-center justify-between font-semibold text-sm">
               <span class="flex items-center gap-2">
@@ -1358,6 +1406,16 @@
           </div>
         </div>
 
+          <details id="autoThemePanel" class="surface-elevated rounded-2xl p-4">
+            <summary class="text-xs font-bold cursor-pointer">🌙 夜間自動主題・翻頁模式</summary>
+            <div class="mt-3 space-y-3 text-xs">
+              <label class="flex items-center justify-between gap-3"><span>自動主題</span>
+                <select id="autoThemeSelect" class="soft-input rounded-xl px-2.5 py-2"><option value="off">關閉（手動）</option><option value="system">跟系統深淺色</option><option value="time">跟時間（19:00–07:00 夜間）</option></select></label>
+              <label class="flex items-center justify-between gap-3"><span>翻頁模式</span>
+                <select id="pageModeSelect" class="soft-input rounded-xl px-2.5 py-2"><option value="scroll">捲動</option><option value="tap">點擊左右翻頁</option><option value="swipe">滑動翻頁</option></select></label>
+              <p class="text-[11px] text-mut leading-relaxed">閱讀時工具列會自動隱藏，㩒畫面中間喚出／收起。音量鍵翻頁：瀏覽器網頁無法攔截手機音量鍵（系統保留），故無法提供，請用點擊／滑動翻頁。TTS 背景播放同樣受瀏覽器限制：切去背景或鎖屏可能被系統暫停。</p>
+            </div>
+          </details>
         <!-- 分頁 2：排版微調 -->
         <div id="setTab-typography" class="set-tab-panel hidden space-y-5">
           <!-- 字級滑桿與 5 種預設 -->
@@ -1630,6 +1688,12 @@
           </div>
         </div>
 
+        <div>
+          <h3 class="text-xs font-bold text-sec mb-2">📑 目錄（偵測連結＋歷史＋推算）</h3>
+          <input id="tocSearchInput" type="search" placeholder="搜尋章節標題或編號…" class="soft-input w-full rounded-xl px-3.5 py-2.5 text-xs mb-2" />
+          <div id="tocList" class="space-y-1.5 max-h-64 overflow-y-auto pr-1"></div>
+          <p class="text-[11px] text-mut mt-1.5">目錄來源：本頁偵測到嘅同站連結、你嘅閱讀歷史、以及網址編號推算（前後各數章）；並非網站完整目錄，推算章節可能不存在。✓ = 已讀。</p>
+        </div>
         <!-- 從內文 Markdown 偵測到的同網站章節相關連結 -->
         <div>
           <h3 class="text-xs font-bold text-sec mb-2">從目前網站偵測到的章節連結</h3>
@@ -1772,7 +1836,7 @@
               if (val !== undefined) return val;
             }
           } catch (err) {
-            console.warn('[appStorage] sayoStorage.getItem fallback:', err);
+            
           }
           try {
             return window.localStorage.getItem(key);
@@ -1787,12 +1851,12 @@
               await window.sayoStorage.setItem(key, strVal);
             }
           } catch (err) {
-            console.warn('[appStorage] sayoStorage.setItem fallback:', err);
+            
           }
           try {
             window.localStorage.setItem(key, strVal);
           } catch (err) {
-            console.warn('[appStorage] localStorage.setItem error:', err);
+            
           }
         },
         async removeItem(key) {
@@ -1801,12 +1865,12 @@
               await window.sayoStorage.removeItem(key);
             }
           } catch (err) {
-            console.warn('[appStorage] sayoStorage.removeItem fallback:', err);
+            
           }
           try {
             window.localStorage.removeItem(key);
           } catch (err) {
-            console.warn('[appStorage] localStorage.removeItem error:', err);
+            
           }
         },
         async getJSON(key, fallback) {
@@ -1834,7 +1898,11 @@
         LAST_URL: 'pureReader_lastUrl_v2',
         STATS: 'pureReader_dailyStats_v2',
         SB_CONFIG: 'pureReader_sbConfig_v2',
-        SB_EXPIRES: 'pureReader_sbExpiresAt_v2'
+        SB_EXPIRES: 'pureReader_sbExpiresAt_v2',
+        CACHE_INDEX: 'pureReader_cacheIndex_v1',
+        CACHE_PREFIX: 'pureReader_cache_v1_',
+        STATS_ALL: 'pureReader_statsAll_v1',
+        READ_URLS: 'pureReader_readUrls_v1'
       };
 
       const DEFAULT_SB_URL = 'https://malzsozlmawfohsqpbro.supabase.co';
@@ -1905,7 +1973,10 @@
         ttsSleepMin: 0,
         noiseFilterRules: DEFAULT_NOISE_RULES,
         wakeLock: false,
-        tapZoneTurn: false
+        tapZoneTurn: false,
+        autoTheme: 'off',
+        preloadNext: false,
+        pageMode: 'scroll'
       };
 
       /* ======================================================================
@@ -1980,6 +2051,51 @@
           .replace(/'/g, '&#39;');
       }
 
+      /* ===== 安全：網址驗證 / 內網攔截 / 內容清洗 ===== */
+      function isPrivateHost(hostname) {
+        const h = String(hostname || '').toLowerCase().replace(/\.$/, '');
+        if (!h) return true;
+        if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || h.endsWith('.lan') || h.endsWith('.home')) return true;
+        if (h === '::1' || h.startsWith('fe80:') || h.startsWith('fc') && h.includes(':') || h.startsWith('fd') && h.includes(':')) return true;
+        const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+        if (m) {
+          const [a, b] = [Number(m[1]), Number(m[2])];
+          if (a === 127 || a === 10 || a === 0) return true;
+          if (a === 192 && b === 168) return true;
+          if (a === 172 && b >= 16 && b <= 31) return true;
+          if (a === 169 && b === 254) return true;
+          if (a === 100 && b >= 64 && b <= 127) return true;
+        }
+        // 十進制/十六進制 IP 混淆寫法一律攔截
+        if (/^\d+$/.test(h) || /^0x[0-9a-f]+$/i.test(h)) return true;
+        return false;
+      }
+      function validateFetchUrl(raw) {
+        let u = String(raw || '').trim();
+        if (!u) return { ok: false, reason: '請輸入網址' };
+        if (/^[a-z][a-z0-9+.-]*:/i.test(u) && !/^https?:/i.test(u)) return { ok: false, reason: '只准 http / https 網址，已攔截其他協議' };
+        if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+        let parsed;
+        try { parsed = new URL(u); } catch { return { ok: false, reason: '網址格式不正確' }; }
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return { ok: false, reason: '只准 http / https 網址' };
+        if (parsed.username || parsed.password) return { ok: false, reason: '網址不可包含帳號密碼' };
+        if (isPrivateHost(parsed.hostname)) return { ok: false, reason: '已攔截內網／本機地址（localhost、私有 IP、.local 等），不可抓取' };
+        parsed.hash = '';
+        return { ok: true, url: parsed.href };
+      }
+      function isSafeHttpUrl(u) { return validateFetchUrl(u).ok; }
+      function normalizeUrlKey(u) {
+        try { const x = new URL(u); x.hash = ''; return x.href.replace(/\/$/, ''); } catch { return String(u || '').trim(); }
+      }
+      function stripDangerousMarkup(text) {
+        return String(text || '')
+          .replace(/<script[\s\S]*?<\/script\s*>/gi, ' ')
+          .replace(/<style[\s\S]*?<\/style\s*>/gi, ' ')
+          .replace(/<iframe[\s\S]*?<\/iframe\s*>/gi, ' ')
+          .replace(/<(script|style|iframe|object|embed|form|link|meta|base)[^>]*>/gi, ' ')
+          .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')           // Markdown 圖片：不載入外部追蹤圖
+          .replace(/<img[^>]*>/gi, ' ');                        // HTML 圖片：同上
+      }
       function formatTimeAgo(ts) {
         if (!ts) return '';
         const diff = Math.max(0, Date.now() - ts);
@@ -2054,7 +2170,11 @@
 
       function resolveRelativeUrl(href, baseUrl) {
         try {
-          return new URL(href, baseUrl).href;
+          const u = new URL(String(href || '').trim(), baseUrl);
+          if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+          if (isPrivateHost(u.hostname)) return '';
+          u.hash = '';
+          return u.href;
         } catch {
           return '';
         }
@@ -2144,6 +2264,9 @@
 
         applyTouchSafeUI();
         highlightOptionButtons();
+        const _at=$('autoThemeSelect'); if(_at) _at.value=s.autoTheme||'off';
+        const _pm=$('pageModeSelect'); if(_pm) _pm.value=s.pageMode||'scroll';
+        const _pl=$('preloadNextToggle'); if(_pl) _pl.checked=Boolean(s.preloadNext);
       }
 
       function applyTouchSafeUI() {
@@ -2345,7 +2468,7 @@
         while ((match = linkRegex.exec(markdown)) !== null) {
           const label = match[1].trim();
           const rawHref = match[2].trim();
-          if (!label || !rawHref || rawHref.startsWith('#') || rawHref.startsWith('javascript:')) continue;
+          if (!label || !rawHref || rawHref.startsWith('#') || /^(javascript|data|vbscript|file|blob):/i.test(rawHref.replace(/[\s\u0000-\u001f]/g, ''))) continue;
           const fullUrl = baseUrl ? resolveRelativeUrl(rawHref, baseUrl) : rawHref;
           if (!fullUrl || seen.has(fullUrl)) continue;
           if (isExternalOrAdUrl(fullUrl, baseHost)) continue;
@@ -2364,7 +2487,7 @@
             if (!toc) toc = fullUrl;
           }
 
-          if (role || detected.length < 18) {
+          if (role || detected.length < 200) {
             detected.push({ label, url: fullUrl, role });
           }
         }
@@ -2380,7 +2503,7 @@
             const val = urlObj.searchParams.get(param);
             if (val && /^\d+$/.test(val)) {
               const num = parseInt(val, 10) + delta;
-              if (num < 0) return '';
+              if (num < 1) return '';
               const padded = val.startsWith('0') && val.length > 1
                 ? String(num).padStart(val.length, '0')
                 : String(num);
@@ -2395,7 +2518,7 @@
             const digits = pathMatch[2];
             const suffix = pathMatch[3] || '';
             const num = parseInt(digits, 10) + delta;
-            if (num < 0) return '';
+            if (num < 1) return '';
             const padded = digits.startsWith('0') && digits.length > 1
               ? String(num).padStart(digits.length, '0')
               : String(num);
@@ -2461,6 +2584,7 @@
 
       /* 核心純文字淨化器：只保留純正文，徹底去除其他網站、廣告推薦與上方標題 */
       function purifyArticleContent(markdown, baseUrl, pageTitle) {
+        markdown = stripDangerousMarkup(markdown);
         let text = applyNoiseFilterToMarkdown(markdown);
         const baseHost = getRegistrableHost(baseUrl);
 
@@ -2588,14 +2712,10 @@
 
       /* 載入網址並擷取文章 */
       async function loadArticleFromUrl(rawUrl, options = {}) {
-        const targetUrl = String(rawUrl || '').trim();
-        if (!targetUrl) return;
-        let normalizedUrl = targetUrl;
-        if (!/^https?:\/\//i.test(normalizedUrl)) {
-          normalizedUrl = 'https://' + normalizedUrl;
-        }
-
-        stopTts();
+        const checked = validateFetchUrl(rawUrl);
+        if (!checked.ok) { showToast(checked.reason, 'error'); return; }
+        const normalizedUrl = checked.url;
+        stopTts(Boolean(options.autoPlayTts));
         closeModal('libraryModal');
         closeModal('chapterModal');
 
@@ -2640,6 +2760,9 @@
             : findSavedScrollPercent(normalizedUrl);
 
           await recordHistoryEntry(normalizedUrl, fallbackTitle, savedScroll || 0);
+          cacheChapter(normalizedUrl, fallbackTitle, markdown, linkInfo);
+          markUrlRead(normalizedUrl);
+          if (state.settings.preloadNext) preloadNextChapter();
           addDailyWords(state.currentArticle.cleanText.length);
 
           if (state.sbConfig.autoSync && isSbLoggedIn()) {
@@ -2663,7 +2786,17 @@
             }
           });
         } catch (err) {
-          console.error(err);
+          const cached = await getCachedChapter(normalizedUrl);
+          if (cached) {
+            const linkInfo2 = extractChapterLinksFromMarkdown(cached.markdown, normalizedUrl);
+            state.currentArticle = { url: normalizedUrl, title: cached.title, rawMarkdown: cached.markdown, cleanText: '', sourceType: 'url', detectedLinks: linkInfo2.detected, detectedPrev: linkInfo2.prev, detectedNext: linkInfo2.next, detectedToc: linkInfo2.toc, manualNext: '' };
+            renderCurrentArticle();
+            showToast('網絡抓取失敗，已載入離線快取版本', 'warn');
+            const pct2 = options.restoreScrollPercent !== undefined ? options.restoreScrollPercent : findSavedScrollPercent(normalizedUrl);
+            if (pct2 > 2 && !options.scrollToTop) requestAnimationFrame(() => scrollToPercent(pct2));
+            if (options.autoPlayTts) setTimeout(() => startTts(0), 600);
+            return;
+          }
           $('loadingBanner').classList.add('hidden');
           if (state.currentArticle.rawMarkdown) {
             $('readerSection').classList.remove('hidden');
@@ -2676,7 +2809,7 @@
 
       /* 載入直接貼上的純文字 */
       async function loadPastedArticle(titleInput, textInput) {
-        const raw = String(textInput || '').trim();
+        const raw = stripDangerousMarkup(String(textInput || '')).trim().slice(0, 2000000);
         if (!raw) {
           showToast('請先貼上要閱讀的文字內容', 'warn');
           return;
@@ -2759,8 +2892,7 @@
             tradConverters.t = window.OpenCC.Converter({ from: 'cn', to: 't' });
           }
         } catch (err) {
-          console.warn('[OpenCC] init fallback to built-in dictionary:', err);
-        }
+                  }
       }
 
       function convertToTraditionalText(input) {
@@ -2773,8 +2905,7 @@
           try {
             return tradConverters[variant](text);
           } catch (err) {
-            console.warn('[OpenCC] convert fallback:', err);
-          }
+                      }
         }
 
         for (const [simp, trad] of OFFLINE_PHRASE_MAP) {
@@ -2839,6 +2970,7 @@
         else hintParts.push('可在「章節設定」手動指定下一節網址');
         $('chapterHintLine').textContent = hintParts.join('・') + '・鍵盤 ← / → 可快速換章';
 
+        renderToc();
         const listEl = $('detectedLinksList');
         const links = state.currentArticle.detectedLinks || [];
         if (links.length === 0) {
@@ -2883,6 +3015,7 @@
       }
 
       function navigateChapter(direction, autoPlayTts = false) {
+        if (state.currentArticle.localChapters && state.currentArticle.localChapters.length) { navigateLocalChapter(direction); return; }
         if (!state.currentArticle.url) {
           showToast('請先載入網頁文章再切換章節', 'info');
           return;
@@ -2998,7 +3131,7 @@
                 <div class="text-[11px] text-mut truncate mt-0.5">${escapeHtml(item.url)}</div>
                 <div class="flex items-center gap-2 mt-1 text-[10px] text-sec">
                   <span><i class="fa-regular fa-clock mr-1"></i>${formatTimeAgo(item.timestamp)}</span>
-                  <span class="px-1.5 py-0.5 rounded-full" style="background: var(--accent-soft); color: var(--accent);">已讀 ${item.scrollPercent || 0}%</span>
+                  <span class="px-1.5 py-0.5 rounded-full" style="background: var(--accent-soft); color: var(--accent);">已讀 ${Math.min(100,Math.max(0,Number(item.scrollPercent)||0))}%</span>
                 </div>
               </button>
               <button type="button" class="hist-del-btn soft-btn rounded-xl w-8 h-8 flex items-center justify-center shrink-0" data-idx="${idx}" title="刪除此筆">
@@ -3032,7 +3165,7 @@
             <button type="button" class="welcome-hist-tag soft-btn rounded-full px-3 py-1.5 text-xs max-w-[220px] truncate flex items-center gap-1.5" data-idx="${idx}">
               <i class="fa-regular fa-file-lines text-acc shrink-0"></i>
               <span class="truncate">${escapeHtml(item.title)}</span>
-              ${item.scrollPercent ? `<span class="text-[10px] text-acc shrink-0">${item.scrollPercent}%</span>` : ''}
+              ${item.scrollPercent ? `<span class="text-[10px] text-acc shrink-0">${Math.min(100,Math.max(0,Number(item.scrollPercent)||0))}%</span>` : ''}
             </button>
           `).join('');
           tags.querySelectorAll('.welcome-hist-tag').forEach((btn) => {
@@ -3050,15 +3183,17 @@
         if (state.bookshelf.length === 0) {
           shelfEl.innerHTML = '<div class="text-xs text-mut text-center py-5 surface-elevated rounded-2xl">尚未收藏任何作品，閱讀時點擊頂部愛心圖示即可加入書架</div>';
         } else {
+          state.bookshelf.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
           shelfEl.innerHTML = state.bookshelf.map((item, idx) => `
             <div class="surface-elevated rounded-2xl p-3 flex items-center justify-between gap-2.5">
               <button type="button" class="shelf-open-btn text-left min-w-0 flex-1" data-idx="${idx}">
                 <div class="text-xs font-bold truncate">${escapeHtml(item.title)}</div>
                 <div class="text-[11px] text-mut truncate mt-0.5">${escapeHtml(item.url)}</div>
                 <div class="flex items-center gap-2 mt-1 text-[10px] text-sec">
-                  <span class="px-2 py-0.5 rounded-full font-semibold" style="background: var(--accent-soft); color: var(--accent);">續讀進度 ${item.scrollPercent || 0}%</span>
+                  <span class="px-2 py-0.5 rounded-full font-semibold" style="background: var(--accent-soft); color: var(--accent);">▶ 繼續閱讀 ${Math.min(100,Math.max(0,Number(item.scrollPercent)||0))}%</span>
                   <span>${formatTimeAgo(item.timestamp)}</span>
                 </div>
+                <div class="shelf-prog"><i style="width:${Math.min(100,Math.max(0,item.scrollPercent||0))}%"></i></div>
               </button>
               <button type="button" class="shelf-del-btn soft-btn rounded-xl w-8 h-8 flex items-center justify-center shrink-0" data-idx="${idx}" title="移除收藏">
                 <i class="fa-regular fa-trash-can text-xs"></i>
@@ -3089,8 +3224,8 @@
           bmEl.innerHTML = state.bookmarks.map((bm, idx) => `
             <div class="surface-elevated rounded-2xl p-3 flex items-center justify-between gap-2.5">
               <button type="button" class="bm-open-btn text-left min-w-0 flex-1" data-idx="${idx}">
-                <div class="text-xs font-bold truncate"><i class="fa-solid fa-bookmark text-acc mr-1"></i>${escapeHtml(bm.note || '未命名書籤')}</div>
-                <div class="text-[11px] text-sec truncate mt-0.5">${escapeHtml(bm.title)}・進度 ${bm.scrollPercent}%</div>
+                <div class="text-xs font-bold truncate"><i class="fa-solid fa-bookmark text-acc mr-1"></i>${escapeHtml(bm.note || '未命名書籤')}${bm.quote ? '<div class="text-[11px] text-sec mt-0.5">「'+escapeHtml(bm.quote.slice(0,120))+'」</div>' : ''}</div>
+                <div class="text-[11px] text-sec truncate mt-0.5">${escapeHtml(bm.title)}・進度 ${Math.min(100,Math.max(0,Number(bm.scrollPercent)||0))}%</div>
                 <div class="text-[10px] text-mut mt-0.5">${formatTimeAgo(bm.timestamp)}</div>
               </button>
               <button type="button" class="bm-del-btn soft-btn rounded-xl w-8 h-8 flex items-center justify-center shrink-0" data-idx="${idx}" title="刪除書籤">
@@ -3167,8 +3302,7 @@
         try {
           if (state.sbClient) await state.sbClient.auth.signOut();
         } catch (err) {
-          console.warn('[Supabase] signOut on expire:', err);
-        }
+                  }
         state.sbSession = null;
         state.sbExpiresAt = 0;
         state.sbRecords = [];
@@ -3269,6 +3403,7 @@
             .from('web_inputs')
             .select('id, title, content_snippet')
             .eq('id', rec.id)
+            .eq('user_id', state.sbSession.user.id)
             .single();
 
           if (error && /column .*content_snippet.* does not exist/i.test(error.message || '')) {
@@ -3276,6 +3411,7 @@
               .from('web_inputs')
               .select('id, title, content')
               .eq('id', rec.id)
+              .eq('user_id', state.sbSession.user.id)
               .single();
             data = fallbackRes.data;
             error = fallbackRes.error;
@@ -3291,8 +3427,7 @@
           renderSbRecords();
           loadPastedArticle(data?.title || rec.title, textBody);
         } catch (err) {
-          console.warn('[Supabase] load full record on demand error:', err);
-          showToast(`載入雲端全文失敗：${err.message}`, 'error');
+                    showToast(`載入雲端全文失敗：${err.message}`, 'error');
         }
       }
 
@@ -3391,8 +3526,7 @@
             updateSbUI();
           }
         } catch (err) {
-          console.warn('[Supabase] restore session warning:', err);
-          updateSbUI();
+                    updateSbUI();
         }
       }
 
@@ -3402,6 +3536,7 @@
           let { data, error } = await state.sbClient
             .from('web_inputs')
             .select('id, title, url, created_at')
+            .eq('user_id', state.sbSession.user.id)
             .eq('input_type', 'history')
             .order('created_at', { ascending: false })
             .limit(20);
@@ -3410,6 +3545,7 @@
             const fallbackRes = await state.sbClient
               .from('web_inputs')
               .select('id, title, url')
+              .eq('user_id', state.sbSession.user.id)
               .eq('input_type', 'history')
               .limit(20);
             data = fallbackRes.data;
@@ -3427,8 +3563,7 @@
           ));
           renderSbRecords();
         } catch (err) {
-          console.warn('[Supabase] fetch records error:', err);
-          showToast(`讀取雲端紀錄失敗：${err.message}`, 'error');
+                    showToast(`讀取雲端紀錄失敗：${err.message}`, 'error');
         }
       }
 
@@ -3490,8 +3625,7 @@
           await fetchSbHistoryRecords();
           showToast('已同步至雲端紀錄', 'success');
         } catch (err) {
-          console.warn('[Supabase] push record failed:', err);
-          const rawMsg = err?.message || '未知錯誤';
+                    const rawMsg = err?.message || '未知錯誤';
           const friendlyMsg = /row-level security|permission denied/i.test(rawMsg)
             ? '請確認 Supabase 的 web_inputs 已開啟 INSERT 與 UPDATE 權限（user_id = auth.uid()）'
             : rawMsg;
@@ -3505,7 +3639,8 @@
           const { error } = await state.sbClient
             .from('web_inputs')
             .delete()
-            .eq('id', recordId);
+            .eq('id', recordId)
+            .eq('user_id', state.sbSession.user.id);
           if (error) throw error;
           state.sbRecords = state.sbRecords.filter((r) => r.id !== recordId);
           renderSbRecords();
@@ -3870,7 +4005,7 @@
         if (state.stats.date !== today) {
           state.stats = { date: today, seconds: 0, words: 0 };
         }
-        state.stats.words += Number(count) || 0;
+        state.stats.words += Number(count) || 0; recordStatsAll(0, Number(count) || 0);
         updateDailyStatsUI();
         await appStorage.setJSON(STORAGE_KEYS.STATS, state.stats);
       }
@@ -3917,7 +4052,7 @@
               state.stats = { date: today, seconds: 0, words: 0 };
             }
             state.stats.seconds += 1;
-            if (state.stats.seconds % 15 === 0) {
+            if (state.stats.seconds % 15 === 0) { recordStatsAll(15, 0);
               updateDailyStatsUI();
               appStorage.setJSON(STORAGE_KEYS.STATS, state.stats);
             }
@@ -4143,7 +4278,9 @@
         $('mobPrevBtn').addEventListener('click', () => navigateChapter('prev'));
         $('mobNextBtn').addEventListener('click', () => navigateChapter('next'));
         $('saveManualNextUrlBtn').addEventListener('click', () => {
-          const u = $('manualNextUrlInput').value.trim();
+          const rawU = $('manualNextUrlInput').value.trim();
+          if (rawU && !validateFetchUrl(rawU).ok) { showToast(validateFetchUrl(rawU).reason, 'error'); return; }
+          const u = rawU ? validateFetchUrl(rawU).url : '';
           state.currentArticle.manualNext = u;
           updateChapterNavUI();
           showToast(u ? '已儲存手動下一節網址' : '已清除手動設定，改回自動偵測', 'success');
@@ -4472,8 +4609,10 @@
 
         // Supabase 雲端事件
         $('sbSaveConfigBtn').addEventListener('click', async () => {
+          const sbKeyVal = $('sbKeyInput').value.trim();
+          if (/service_role/i.test(sbKeyVal)) { showToast('不可使用 service_role 密鑰，請改用 publishable / anon key', 'error'); return; }
           state.sbConfig.url = normalizeSbUrl($('sbUrlInput').value);
-          state.sbConfig.key = $('sbKeyInput').value.trim();
+          state.sbConfig.key = sbKeyVal;
           await appStorage.setJSON(STORAGE_KEYS.SB_CONFIG, state.sbConfig);
           initSupabaseClient();
           await sbRestoreSession();
@@ -4548,6 +4687,292 @@
         });
       }
 
+
+/* ======================================================================
+18B. v3 新增：離線快取 / 目錄 / 統計 / 筆記 / TXT / 自動主題 / 清除備份
+====================================================================== */
+function dedupeByUrl(list) {
+const seen = new Set(); const out = [];
+for (const item of (Array.isArray(list)? list: [])) {
+if (!item ||!item.url) continue;
+const k = normalizeUrlKey(item.url);
+if (seen.has(k)) continue;
+seen.add(k); out.push(item);
+}
+return out;
+}
+async function markUrlRead(url) {
+if (!url) return;
+state.readUrls = Array.isArray(state.readUrls)? state.readUrls: [];
+const k = normalizeUrlKey(url);
+if (!state.readUrls.includes(k)) {
+state.readUrls.unshift(k);
+state.readUrls = state.readUrls.slice(0, 1000);
+await appStorage.setJSON(STORAGE_KEYS.READ_URLS, state.readUrls);
+}
+}
+function cacheKeyFor(url) {
+let h = 5381; const str = normalizeUrlKey(url);
+for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+return STORAGE_KEYS.CACHE_PREFIX + h.toString(36) + '_' + str.length;
+}
+const CACHE_MAX_CHARS = 3500000, CACHE_MAX_ITEMS = 60, CACHE_ITEM_MAX = 300000;
+async function cacheChapter(url, title, markdown) {
+try {
+if (!url ||!markdown) return;
+const body = String(markdown).slice(0, CACHE_ITEM_MAX);
+const key = cacheKeyFor(url);
+let index = await appStorage.getJSON(STORAGE_KEYS.CACHE_INDEX, []);
+if (!Array.isArray(index)) index = [];
+index = index.filter((e) => e.key!== key);
+index.unshift({ key, url: normalizeUrlKey(url), title: String(title || '').slice(0, 200), ts: Date.now(), size: body.length});
+// LRU 清理：超過容量/數量刪最舊
+let total = index.reduce((a, e) => a + (e.size || 0), 0);
+while (index.length > CACHE_MAX_ITEMS || total > CACHE_MAX_CHARS) {
+const old = index.pop(); if (!old) break;
+total -= old.size || 0;
+await appStorage.removeItem(old.key);
+}
+await appStorage.setJSON(key, { url: normalizeUrlKey(url), title: String(title || ''), markdown: body, ts: Date.now()});
+await appStorage.setJSON(STORAGE_KEYS.CACHE_INDEX, index);
+updateCacheInfoUI();
+} catch (e) { /* 快取失敗不阻閱讀 */}
+}
+async function getCachedChapter(url) {
+try {
+const data = await appStorage.getJSON(cacheKeyFor(url), null);
+if (data && data.markdown && normalizeUrlKey(data.url) === normalizeUrlKey(url)) return data;
+} catch (e) {}
+return null;
+}
+async function updateCacheInfoUI() {
+const el = $('cacheInfoLine'); if (!el) return;
+const index = await appStorage.getJSON(STORAGE_KEYS.CACHE_INDEX, []);
+const n = Array.isArray(index)? index.length: 0;
+const kb = Array.isArray(index)? Math.round(index.reduce((a, e) => a + (e.size || 0), 0) / 1024): 0;
+el.textContent = '離線快取：' + n + ' 章，約 ' + kb + ' KB（上限 ' + CACHE_MAX_ITEMS + ' 章，自動清理最舊）';
+}
+let preloadingUrl = '';
+async function preloadNextChapter() {
+try {
+const next = getResolvedChapterTargets().nextUrl;
+if (!next || next === preloadingUrl ||!validateFetchUrl(next).ok) return;
+if (await getCachedChapter(next)) return;
+preloadingUrl = next;
+const res = await fetch('https://r.jina.ai/' + next, { headers: { 'Accept': 'text/plain'}});
+if (!res.ok) return;
+const raw = await res.text();
+const parsed = stripJinaHeaders(raw);
+await cacheChapter(next, parsed.extractedTitle || next, parsed.markdown);
+showToast('下一章已預載到離線快取', 'success');
+} catch (e) { /* 預載失敗靜默 */} finally { preloadingUrl = '';}
+}
+/* 統計：累計 + 連續日數（舊 STATS key 保留兼容） */
+function ensureStatsAll() {
+if (!state.statsAll || typeof state.statsAll!== 'object' ||!state.statsAll.days) state.statsAll = { days: {}};
+return state.statsAll;
+}
+function calcStreak(days, todayKey) {
+let streak = 0; const d = new Date(todayKey + 'T12:00:00');
+const keyOf = (dt) => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+if (!days[keyOf(d)]) d.setDate(d.getDate() - 1); // 今日未讀唔斷 streak
+while (days[keyOf(d)] && ((days[keyOf(d)].seconds || 0) > 0 || (days[keyOf(d)].words || 0) > 0)) { streak++; d.setDate(d.getDate() - 1);}
+return streak;
+}
+let statsAllSaveTimer = null;
+function recordStatsAll(seconds, words) {
+const all = ensureStatsAll(); const today = getTodayKey();
+if (!all.days[today]) all.days[today] = { seconds: 0, words: 0};
+all.days[today].seconds += Number(seconds) || 0;
+all.days[today].words += Number(words) || 0;
+clearTimeout(statsAllSaveTimer);
+statsAllSaveTimer = setTimeout(() => appStorage.setJSON(STORAGE_KEYS.STATS_ALL, all), 800);
+updateStatsExtraUI();
+}
+function updateStatsExtraUI() {
+const el = $('statsExtraLine'); if (!el) return;
+const all = ensureStatsAll(); const days = all.days;
+const totalSec = Object.values(days).reduce((a, d) => a + (d.seconds || 0), 0);
+const totalWords = Object.values(days).reduce((a, d) => a + (d.words || 0), 0);
+const today = days[getTodayKey()] || { seconds: 0, words: 0};
+el.textContent = '今日 ' + Math.floor(today.seconds / 60) + ' 分鐘・' + today.words.toLocaleString() + ' 字｜累計 ' + Math.floor(totalSec / 60) + ' 分鐘・' + totalWords.toLocaleString() + ' 字｜連續閱讀 ' + calcStreak(days, getTodayKey()) + ' 日';
+}
+/* 目錄 */
+function renderToc() {
+const listEl = $('tocList'); if (!listEl) return;
+const q = (($('tocSearchInput') || {}).value || '').trim().toLowerCase();
+const readSet = new Set([...(state.readUrls || []),...state.history.map((h) => normalizeUrlKey(h.url))]);
+let items = [];
+if (state.currentArticle.localChapters && state.currentArticle.localChapters.length) {
+items = state.currentArticle.localChapters.map((c, i) => ({ label: c.title, localIdx: i, read: i < state.currentArticle.localIdx}));
+} else {
+const seen = new Set(); const push = (label, url, tag) => {
+if (!url ||!validateFetchUrl(url).ok) return;
+const k = normalizeUrlKey(url); if (seen.has(k)) return; seen.add(k);
+items.push({ label: label || url, url, tag: tag || '', read: readSet.has(k), current: k === normalizeUrlKey(state.currentArticle.url)});
+};
+(state.currentArticle.detectedLinks || []).forEach((l) => push(l.label, l.url, l.role === 'toc'? '目錄頁': '偵測'));
+const host = getRegistrableHost(state.currentArticle.url);
+state.history.filter((h) => getRegistrableHost(h.url) === host).forEach((h) => push(h.title, h.url, '歷史'));
+for (let d = -3; d <= 10; d++) { if (d === 0) continue; const u = inferChapterUrl(state.currentArticle.url, d); if (u) push('推算章節 ' + (d > 0? '+': '') + d, u, '推算');}
+}
+if (q) items = items.filter((it) => (it.label + ' ' + (it.url || '')).toLowerCase().includes(q));
+if (!items.length) { listEl.innerHTML = '<div class="text-xs text-mut text-center py-3">未有目錄項目（載入章節後會自動偵測）</div>'; return;}
+listEl.innerHTML = items.slice(0, 200).map((it, i) =>
+'<button type="button" class="toc-item soft-btn rounded-xl px-3 py-2 text-left text-xs w-full flex items-center gap-2" data-i="' + i + '">' +
+'<span>' + (it.current? '📖': it.read? '✓': '○') + '</span><span class="truncate flex-1">' + escapeHtml(it.label) + '</span>' +
+(it.tag? '<span class="text-[10px] text-mut shrink-0">' + escapeHtml(it.tag) + '</span>': '') + '</button>').join('');
+listEl.querySelectorAll('.toc-item').forEach((btn) => btn.addEventListener('click', () => {
+const it = items[Number(btn.dataset.i)]; if (!it) return;
+closeModal('chapterModal');
+if (it.localIdx!== undefined) loadLocalChapter(it.localIdx);
+else loadArticleFromUrl(it.url, { scrollToTop: true});
+}));
+}
+/* TXT 本機章節 */
+function splitLocalChapters(text, fallbackTitle) {
+const re = /^\s*(第[零一二三四五六七八九十百千0-9]+[章回節卷][^\n]{0,40}|Chapter\s+\d+[^\n]{0,40})\s*$/gim;
+const parts = []; let m; const heads = [];
+while ((m = re.exec(text))!== null) heads.push({ title: m[1].trim(), idx: m.index, end: re.lastIndex});
+if (heads.length < 2) return [{ title: fallbackTitle, text}];
+if (heads[0].idx > 20) parts.push({ title: fallbackTitle + '（前言）', text: text.slice(0, heads[0].idx)});
+heads.forEach((h, i) => parts.push({ title: h.title, text: text.slice(h.end, i + 1 < heads.length? heads[i + 1].idx: undefined)}));
+return parts.filter((c) => c.text.trim().length > 0);
+}
+function loadLocalChapter(idx) {
+const chapters = state.currentArticle.localChapters || [];
+if (idx < 0 || idx >= chapters.length) { showToast(idx < 0? '已是第一章': '已是最後一章', 'info'); return;}
+const bookTitle = state.currentArticle.bookTitle || state.currentArticle.title;
+state.currentArticle = { url: '', title: chapters[idx].title, bookTitle, rawMarkdown: chapters[idx].text, cleanText: '', sourceType: 'file', detectedLinks: [], detectedPrev: '', detectedNext: '', detectedToc: '', manualNext: '', localChapters: chapters, localIdx: idx};
+renderCurrentArticle();
+$('chapterNavCard').classList.remove('hidden');
+window.scrollTo({ top: 0});
+showToast(bookTitle + '・' + chapters[idx].title + '（' + (idx + 1) + '/' + chapters.length + '）', 'success');
+}
+function navigateLocalChapter(direction) { loadLocalChapter((state.currentArticle.localIdx || 0) + (direction === 'next'? 1: -1));}
+async function importTxtFile(file) {
+if (!file) return;
+if (file.size > 5 * 1024 * 1024) { showToast('檔案超過 5 MB 上限', 'error'); return;}
+if (!/\.(txt|md)$/i.test(file.name) &&!/^text\//.test(file.type || '')) { showToast('只支援.txt /.md 檔案（EPUB 暫未支援）', 'error'); return;}
+const buf = await file.arrayBuffer();
+let text = '';
+for (const enc of ['utf-8', 'big5', 'gb18030']) {
+try { text = new TextDecoder(enc, { fatal: enc === 'utf-8'}).decode(buf); if (text.trim()) break;} catch (e) {}
+}
+text = stripDangerousMarkup(text).replace(/\u0000/g, '');
+if (!text.trim()) { showToast('檔案內容為空或編碼無法辨識', 'error'); return;}
+const title = file.name.replace(/\.(txt|md)$/i, '');
+const chapters = splitLocalChapters(text, title);
+closeModal('libraryModal');
+state.currentArticle = { url: '', title, bookTitle: title, rawMarkdown: '', cleanText: '', sourceType: 'file', detectedLinks: [], detectedPrev: '', detectedNext: '', detectedToc: '', manualNext: '', localChapters: chapters, localIdx: 0};
+loadLocalChapter(0);
+addDailyWords(text.replace(/\s+/g, '').length);
+}
+/* 匯出 / 清除 */
+function downloadTextFile(name, content, type) {
+const blob = new Blob([content], { type: type || 'text/plain;charset=utf-8'});
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob); a.download = name; a.rel = 'noopener';
+document.body.appendChild(a); a.click(); a.remove();
+setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function exportNotes() {
+if (!state.bookmarks.length) { showToast('尚無筆記劃線', 'info'); return;}
+const lines = state.bookmarks.map((b) => '進度 ' + (b.scrollPercent || 0) + '%\n' + (b.quote? '「' + b.quote + '」\n': '') + (b.note? '筆記：' + b.note + '\n': '') + (b.url || ''));
+downloadTextFile('pure-reader-notes.txt', lines.join('\n\n---\n\n'));
+showToast('筆記已匯出', 'success');
+}
+async function exportBackup() {
+const backup = { app: 'pure-reader', version: 3, exportedAt: new Date().toISOString(), settings: state.settings, history: state.history, bookshelf: state.bookshelf, bookmarks: state.bookmarks, stats: state.stats, statsAll: state.statsAll, readUrls: state.readUrls};
+downloadTextFile('pure-reader-backup.json', JSON.stringify(backup, null, 2), 'application/json');
+showToast('備份已匯出（不含密碼/工作階段）', 'success');
+}
+async function clearOfflineCache() {
+const index = await appStorage.getJSON(STORAGE_KEYS.CACHE_INDEX, []);
+if (Array.isArray(index)) for (const e of index) await appStorage.removeItem(e.key);
+await appStorage.removeItem(STORAGE_KEYS.CACHE_INDEX);
+updateCacheInfoUI();
+}
+async function clearAllData() {
+if (!(await showConfirm('清除全部閱讀紀錄？', '會刪除書架、歷史、書籤筆記、統計、已讀標記同離線快取。建議先匯出備份。此動作不可復原。'))) return;
+if (!(await showConfirm('再次確認', '真係要全部清除？'))) return;
+await clearOfflineCache();
+for (const k of [STORAGE_KEYS.HISTORY, STORAGE_KEYS.BOOKSHELF, STORAGE_KEYS.BOOKMARKS, STORAGE_KEYS.LAST_URL, STORAGE_KEYS.STATS, STORAGE_KEYS.STATS_ALL, STORAGE_KEYS.READ_URLS]) await appStorage.removeItem(k);
+state.history = []; state.bookshelf = []; state.bookmarks = []; state.readUrls = []; state.statsAll = { days: {}}; state.stats = { date: getTodayKey(), seconds: 0, words: 0};
+renderHistoryAndWelcomeTags(); renderBookshelfAndBookmarks(); updateDailyStatsUI(); updateStatsExtraUI();
+showToast('已清除全部閱讀紀錄同快取', 'success');
+}
+/* 自動主題 */
+function applyAutoTheme() {
+const mode = state.settings.autoTheme || 'off';
+if (mode === 'off') { document.documentElement.setAttribute('data-theme', state.settings.theme); return;}
+let dark = false;
+if (mode === 'system') dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+else { const h = new Date().getHours(); dark = h >= 19 || h < 7;}
+document.documentElement.setAttribute('data-theme', dark? 'night': 'sage');
+}
+function bindExtraEvents() {
+const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn);};
+on('txtFileInput', 'change', (e) => { importTxtFile(e.target.files[0]); e.target.value = '';});
+on('exportNotesBtn', 'click', exportNotes);
+on('exportBackupBtn', 'click', exportBackup);
+on('clearCacheBtn', 'click', async () => { if (await showConfirm('清除離線快取？', '已快取章節會被刪除，書架歷史保留。')) { await clearOfflineCache(); showToast('離線快取已清除', 'success');}});
+on('clearAllDataBtn', 'click', clearAllData);
+on('preloadNextToggle', 'change', (e) => { state.settings.preloadNext = e.target.checked; saveSettings(); if (e.target.checked) preloadNextChapter();});
+on('autoThemeSelect', 'change', (e) => { state.settings.autoTheme = e.target.value; saveSettings(); applyAutoTheme();});
+on('pageModeSelect', 'change', (e) => { state.settings.pageMode = e.target.value; state.settings.tapZoneTurn = e.target.value === 'tap'; saveSettings(); applyAllVisualSettings();});
+on('tocSearchInput', 'input', renderToc);
+if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', applyAutoTheme);
+setInterval(applyAutoTheme, 5 * 60 * 1000);
+// 設定分頁：自動主題面板只喺護眼分頁顯示
+document.querySelectorAll('.set-tab-btn').forEach((btn) => btn.addEventListener('click', () => {
+const panel = $('autoThemePanel'); if (panel) panel.style.display = btn.dataset.tab === 'eyecare'? '': 'none';
+}));
+// 工具列自動隱藏：向下滑收起，向上滑/㩒中間喚出
+let lastY = window.scrollY;
+window.addEventListener('scroll', () => {
+const y = window.scrollY;
+const reading =!$('readerSection').classList.contains('hidden');
+if (reading && y > 160 && y > lastY + 6 &&!state.ttsActive) document.body.classList.add('bars-hidden');
+else if (y < lastY - 6 || y <= 160) document.body.classList.remove('bars-hidden');
+lastY = y;
+}, { passive: true});
+$('articleContent').addEventListener('click', (e) => {
+const r = e.clientX / window.innerWidth;
+if (r >= 0.25 && r <= 0.75) document.body.classList.toggle('bars-hidden');
+});
+// 滑動翻頁
+let tx = 0, ty = 0;
+$('articleContent').addEventListener('touchstart', (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY;}, { passive: true});
+$('articleContent').addEventListener('touchend', (e) => {
+if (state.settings.pageMode!== 'swipe') return;
+const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+if (Math.abs(dx) > 60 && Math.abs(dy) < 80) window.scrollBy({ top: (dx < 0? 1: -1) * Math.round(window.innerHeight * 0.82), behavior: 'smooth'});
+}, { passive: true});
+// 選取文字 → 筆記劃線
+let selTimer = null;
+document.addEventListener('selectionchange', () => {
+clearTimeout(selTimer);
+selTimer = setTimeout(() => {
+const sel = window.getSelection(); const txt = sel? sel.toString().trim(): '';
+const btn = $('selectionNoteBtn');
+const inArticle = sel && sel.anchorNode && $('articleContent').contains(sel.anchorNode);
+btn.classList.toggle('hidden',!(txt.length >= 2 && inArticle));
+btn.dataset.quote = txt.slice(0, 500);
+}, 250);
+});
+on('selectionNoteBtn', 'click', async () => {
+const quote = $('selectionNoteBtn').dataset.quote || '';
+if (!quote) return;
+state.bookmarks.unshift({ note: '劃線筆記', quote, title: state.currentArticle.title, url: state.currentArticle.url, scrollPercent: getScrollPercent(), timestamp: Date.now()});
+await appStorage.setJSON(STORAGE_KEYS.BOOKMARKS, state.bookmarks);
+renderBookshelfAndBookmarks();
+$('selectionNoteBtn').classList.add('hidden');
+showToast('已加入筆記劃線', 'success');
+});
+}
+window.__pureReaderTest = { validateFetchUrl, isPrivateHost, stripDangerousMarkup, escapeHtml, inferChapterUrl, calcStreak, normalizeUrlKey, splitLocalChapters};
+
       /* ======================================================================
          19. 應用程式啟動初始化
          ====================================================================== */
@@ -4558,8 +4983,10 @@
         if (savedSettings) {
           state.settings = { ...DEFAULT_SETTINGS, ...savedSettings };
         }
-        state.history = await appStorage.getJSON(STORAGE_KEYS.HISTORY, []);
-        state.bookshelf = await appStorage.getJSON(STORAGE_KEYS.BOOKSHELF, []);
+        state.history = dedupeByUrl(await appStorage.getJSON(STORAGE_KEYS.HISTORY, []));
+        state.bookshelf = dedupeByUrl(await appStorage.getJSON(STORAGE_KEYS.BOOKSHELF, []));
+        state.readUrls = await appStorage.getJSON(STORAGE_KEYS.READ_URLS, []);
+        state.statsAll = await appStorage.getJSON(STORAGE_KEYS.STATS_ALL, null);
         state.bookmarks = await appStorage.getJSON(STORAGE_KEYS.BOOKMARKS, []);
 
         const savedStats = await appStorage.getJSON(STORAGE_KEYS.STATS, null);
@@ -4590,6 +5017,10 @@
         initFocusRulerDrag();
         registerUserScrollYield();
         bindAllEvents();
+        bindExtraEvents();
+        applyAutoTheme();
+        updateStatsExtraUI();
+        updateCacheInfoUI();
         startBackgroundTickers();
 
         if ('speechSynthesis' in window) {
