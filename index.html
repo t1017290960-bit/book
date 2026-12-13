@@ -1388,7 +1388,7 @@
                 <button id="sbProgressSyncNowBtn" type="button" class="soft-btn rounded-xl px-4 py-2.5 text-xs font-semibold w-full">立即同步進度</button>
                 <details class="rounded-xl border border-sub p-3">
                   <summary class="text-[11px] font-semibold cursor-pointer">Supabase 表格／RLS 設定 SQL（需要時先執行）</summary>
-                  <p class="text-[11px] text-mut mt-2 leading-relaxed">用現有 <code>web_inputs</code>，進度存為 <code>input_type='reader_progress'</code> 一列 JSON，唔使新表。若同步提示欄位／權限錯誤，先喺 SQL Editor 執行下面 SQL；RLS 必須開啟，policy 只准自己嘅列。</p>
+                  <p class="text-[11px] text-mut mt-2 leading-relaxed">用現有 <code>web_inputs</code>，進度存為 <code>input_type='reader_progress'</code> 一列 JSON，唔使新表。若同步提示欄位／權限／input_type check constraint 錯誤，請喺 Supabase SQL Editor 執行下面 SQL；SQL 會容許 history 同 reader_progress，RLS 必須開啟，policy 只准自己嘅列。</p>
                   <textarea id="sbProgressSql" readonly rows="12" class="soft-input w-full rounded-xl p-2.5 text-[10px] font-mono mt-2"></textarea>
                   <button id="copySbProgressSqlBtn" type="button" class="soft-btn rounded-xl px-3 py-2 text-[11px] font-semibold mt-2">複製 SQL</button>
                 </details>
@@ -4055,9 +4055,11 @@
           showToast('已同步至雲端紀錄', 'success');
         } catch (err) {
                     const rawMsg = err?.message || '未知錯誤';
-          const friendlyMsg = /row-level security|permission denied/i.test(rawMsg)
-            ? '請確認 Supabase 的 web_inputs 已開啟 INSERT 與 UPDATE 權限（user_id = auth.uid()）'
-            : rawMsg;
+          const friendlyMsg = /web_inputs_input_type_check|check constraint/i.test(rawMsg)
+            ? 'web_inputs 嘅 input_type 限制未更新：請展開「Supabase 表格／RLS 設定 SQL」，複製 SQL 去 Supabase SQL Editor 執行，再重新同步'
+            : /row-level security|permission denied/i.test(rawMsg)
+              ? '請確認 Supabase 的 web_inputs 已開啟 INSERT 與 UPDATE 權限（user_id = auth.uid()）'
+              : rawMsg;
           showToast(`雲端寫入失敗：${friendlyMsg}`, 'error');
         }
       }
@@ -5211,6 +5213,11 @@ alter table public.web_inputs add column if not exists title text;
 alter table public.web_inputs add column if not exists url text;
 alter table public.web_inputs add column if not exists content_snippet text;
 alter table public.web_inputs add column if not exists created_at timestamptz default now();
+alter table public.web_inputs
+  drop constraint if exists web_inputs_input_type_check;
+alter table public.web_inputs
+  add constraint web_inputs_input_type_check
+  check (input_type in ('history', 'reader_progress'));
 create unique index if not exists web_inputs_user_url_type_uidx
   on public.web_inputs (user_id, url, input_type);
 alter table public.web_inputs enable row level security;
@@ -5763,11 +5770,13 @@ async function syncReaderProgress(manual) {
     if (manual) showToast('跨裝置進度已同步', 'success');
   } catch (err) {
     const rawMsg = err && err.message ? err.message : '未知錯誤';
-    const friendly = /row-level security|permission denied/i.test(rawMsg)
-      ? 'RLS 權限未開：請執行下面 SQL，policy 設 auth.uid() = user_id'
-      : /column .* does not exist/i.test(rawMsg)
-        ? 'web_inputs 欄位未齊：請執行下面 SQL 補齊'
-        : rawMsg;
+    const friendly = /web_inputs_input_type_check|check constraint/i.test(rawMsg)
+      ? 'web_inputs 嘅 input_type 限制未更新（舊表未容許 reader_progress）：請展開下面「Supabase 表格／RLS 設定 SQL」，複製 SQL 去 Supabase SQL Editor 執行，再㩒「立即同步進度」'
+      : /row-level security|permission denied/i.test(rawMsg)
+        ? 'RLS 權限未開：請執行下面 SQL，policy 設 auth.uid() = user_id'
+        : /column .* does not exist/i.test(rawMsg)
+          ? 'web_inputs 欄位未齊：請執行下面 SQL 補齊'
+          : rawMsg;
     setProgressSyncStatus('同步失敗：' + friendly);
     if (manual) showToast('進度同步失敗：' + friendly, 'error');
   } finally {
